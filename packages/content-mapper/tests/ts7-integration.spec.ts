@@ -11,7 +11,7 @@ const pkgRoot = resolve(import.meta.dirname, '..')
 const repoRoot = resolve(pkgRoot, '../..')
 
 function getTs7BinPath(): string {
-  const ts7PkgJson = require.resolve('ts7/package.json')
+  const ts7PkgJson = require.resolve('@typescript/native/package.json')
   return join(dirname(ts7PkgJson), 'bin/tsc')
 }
 

@@ -173,6 +173,9 @@ catalogs:
     '@typescript/native':
       specifier: npm:typescript@~7.1.2
       version: 7.1.2
+    '@typescript/typescript6':
+      specifier: ^6.0.2
+      version: 6.0.2
     clerc:
       specifier: ^1.3.1
       version: 1.3.1
@@ -246,6 +249,9 @@ catalogs:
     source-map-js:
       specifier: ^1.2.1
       version: 1.3.0
+    ts-content-mapper:
+      specifier: ^0.1.1
+      version: 0.1.1
     ts-morph:
       specifier: ^28.0.0
       version: 28.0.0
@@ -698,6 +704,34 @@ importers:
         specifier: catalog:compiler
         version: 1.3.0
 
+  packages/content-mapper:
+    dependencies:
+      '@typescript/typescript6':
+        specifier: catalog:cli
+        version: 6.0.2
+      '@vue-vine/language-service':
+        specifier: workspace:*
+        version: link:../language-service
+      '@vue/language-core':
+        specifier: catalog:vue-libs
+        version: 3.4.4
+      ts-content-mapper:
+        specifier: catalog:compiler
+        version: 0.1.1
+    devDependencies:
+      '@types/node':
+        specifier: catalog:types
+        version: 26.6.2
+      '@typescript/native':
+        specifier: catalog:cli
+        version: typescript@7.1.2
+      vue:
+        specifier: catalog:vue-libs
+        version: 3.6.0-rc.20(typescript@7.1.2)
+      vue-vine:
+        specifier: workspace:*
+        version: link:../vue-vine
+
   packages/create-vue-vine:
     dependencies:
       '@clack/prompts':
@@ -869,7 +903,7 @@ importers:
         version: 8.4.5(@types/node@26.6.2)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.100.0)(sass@1.109.0)(terser@5.46.1)(tsx@4.23.16)(yaml@2.9.1)
       vite-plugin-inspect:
         specifier: catalog:vite-ecosystem
-        version: 12.1.0(@nuxt/kit@4.5.2(magic-string@1.4.1)(magicast@0.5.4)(oxc-parser@0.150.0)(rolldown@1.2.9)(unplugin@3.3.0(@rspack/core@2.2.6(@swc/helpers@0.5.23))(esbuild@0.28.2)(rolldown@1.2.9)(rollup@4.63.4)(vite@8.4.5(@types/node@26.6.2)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.100.0)(sass@1.109.0)(terser@5.46.1)(tsx@4.23.16)(yaml@2.9.1))))(cac@7.0.0)(srvx@1.0.5)(vite@8.4.5(@types/node@26.6.2)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.100.0)(sass@1.109.0)(terser@5.46.1)(tsx@4.23.16)(yaml@2.9.1))
+        version: 12.1.0(@nuxt/kit@4.5.2(magic-string@1.4.1)(magicast@0.5.4)(oxc-parser@0.150.0)(rolldown@1.2.9)(unplugin@3.3.0(@rspack/core@2.2.6(@swc/helpers@0.5.23))(esbuild@0.28.2)(rolldown@1.2.9)(rollup@4.63.4)(vite@8.4.5(@types/node@26.6.2)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.100.0)(sass@1.109.0)(terser@5.46.1)(tsx@4.23.16)(yaml@2.9.1))))(cac@7.0.0)(crossws@0.4.12(srvx@1.0.5))(srvx@1.0.5)(vite@8.4.5(@types/node@26.6.2)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.100.0)(sass@1.109.0)(terser@5.46.1)(tsx@4.23.16)(yaml@2.9.1))
       vue:
         specifier: catalog:vue-libs
         version: 3.6.0-rc.20(@typescript/typescript6@6.0.2)
@@ -10059,6 +10093,10 @@ packages:
     peerDependencies:
       typescript: '>=4.8.4'
 
+  ts-content-mapper@0.1.1:
+    resolution: {integrity: sha512-Lkci00riJ6+7cPxwhC6ENLTVEcT8vXb0zFeatJQ1fQInkcS0HWDyN/zE/SKWRxNHW7mev3OURfMUbUA+F3+WCA==}
+    engines: {node: ^22.18.0 || >=24.11.0}
+
   ts-declaration-location@1.0.7:
     resolution: {integrity: sha512-EDyGAwH1gO0Ausm9gV6T2nUvBgXT5kGoCMJPllOaooZ+4VvJiKBdZE7wK18N1deEowhcUptS+5GXZK8U/fvpwA==}
     peerDependencies:
@@ -10896,6 +10934,10 @@ packages:
 
   vscode-json-languageservice@5.7.2:
     resolution: {integrity: sha512-WtKRDtJfFEmLrgtu+ODexOHm/6/krRF0k6t+uvkKIKW1Jh9ZIyxZQwJJwB3qhrEgvAxa37zbUg+vn+UyUK/U2w==}
+
+  vscode-jsonrpc@10.0.2:
+    resolution: {integrity: sha512-U6K7wa1t8jTZf7eoHJLKSNdHE0oi9r/+/4TSXWPSLQ2FSQVMYLR5TvzQHrYjwW/lLjq0eTm+pi8vWz4jSV7o4w==}
+    engines: {node: '>=14.17.0'}
 
   vscode-jsonrpc@8.2.0:
     resolution: {integrity: sha512-C+r0eKJUIfiDIfwJhria30+TYWPtuHJXHtI7J0YlOmKAo7ogxP20T0zxB7HZQIFhIyvoBPwWskjxrvAtfjyZfA==}
@@ -12069,14 +12111,6 @@ snapshots:
     optional: true
 
   '@devframes/json-render@1.6.0(@devframes/hub@1.6.0(crossws@0.4.12(srvx@1.0.5))(devframe@1.0.0(cac@7.0.0)(srvx@1.0.5)))(devframe@1.0.0(cac@7.0.0)(srvx@1.0.5))':
-    dependencies:
-      '@json-render/core': 0.23.2(zod@4.6.7)
-      devframe: 1.0.0(cac@7.0.0)(srvx@1.0.5)
-      zod: 4.6.7
-    optionalDependencies:
-      '@devframes/hub': 1.6.0(crossws@0.4.12(srvx@1.0.5))(devframe@1.0.0(cac@7.0.0)(srvx@1.0.5))
-
-  '@devframes/json-render@1.6.0(@devframes/hub@1.6.0(devframe@1.0.0(cac@7.0.0)(srvx@1.0.5)))(devframe@1.0.0(cac@7.0.0)(srvx@1.0.5))':
     dependencies:
       '@json-render/core': 0.23.2(zod@4.6.7)
       devframe: 1.0.0(cac@7.0.0)(srvx@1.0.5)
@@ -15537,10 +15571,10 @@ snapshots:
       - ocache
       - srvx
 
-  '@vitejs/devtools-kit@0.7.6(cac@7.0.0)(srvx@1.0.5)(vite@8.4.5(@types/node@26.6.2)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.100.0)(sass@1.109.0)(terser@5.46.1)(tsx@4.23.16)(yaml@2.9.1))':
+  '@vitejs/devtools-kit@0.7.6(cac@7.0.0)(crossws@0.4.12(srvx@1.0.5))(srvx@1.0.5)(vite@8.4.5(@types/node@26.6.2)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.100.0)(sass@1.109.0)(terser@5.46.1)(tsx@4.23.16)(yaml@2.9.1))':
     dependencies:
       '@devframes/hub': 1.6.0(crossws@0.4.12(srvx@1.0.5))(devframe@1.0.0(cac@7.0.0)(srvx@1.0.5))
-      '@devframes/json-render': 1.6.0(@devframes/hub@1.6.0(devframe@1.0.0(cac@7.0.0)(srvx@1.0.5)))(devframe@1.0.0(cac@7.0.0)(srvx@1.0.5))
+      '@devframes/json-render': 1.6.0(@devframes/hub@1.6.0(crossws@0.4.12(srvx@1.0.5))(devframe@1.0.0(cac@7.0.0)(srvx@1.0.5)))(devframe@1.0.0(cac@7.0.0)(srvx@1.0.5))
       devframe: 1.0.0(cac@7.0.0)(srvx@1.0.5)
       local-pkg: 1.2.1
       nostics: 1.4.0
@@ -16056,8 +16090,8 @@ snapshots:
   '@vue/language-core@3.4.4':
     dependencies:
       '@volar/language-core': 2.4.35
-      '@vue/compiler-dom': 3.5.43
-      '@vue/shared': 3.5.43
+      '@vue/compiler-dom': 3.5.48
+      '@vue/shared': 3.5.48
       alien-signals: 3.2.1
       entities: 7.0.1
       muggle-string: 0.4.1
@@ -21197,6 +21231,10 @@ snapshots:
     dependencies:
       typescript: '@typescript/typescript6@6.0.2'
 
+  ts-content-mapper@0.1.1:
+    dependencies:
+      vscode-jsonrpc: 10.0.2
+
   ts-declaration-location@1.0.7(@typescript/typescript6@6.0.2):
     dependencies:
       picomatch: 4.0.7
@@ -22015,9 +22053,9 @@ snapshots:
     optionalDependencies:
       '@nuxt/kit': 4.7.1(@nuxt/schema@4.7.1)(confbox@0.3.2)(dotenv@17.4.1)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.5.3)(mlly@1.8.2)(oxc-parser@0.150.0)(rolldown@1.5.1)(unplugin@3.3.0(@rspack/core@2.2.6(@swc/helpers@0.5.23))(esbuild@0.28.2)(rolldown@1.5.1)(rollup@4.71.1)(vite@8.4.5(@types/node@26.6.2)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.100.0)(sass@1.104.1)(terser@5.46.1)(tsx@4.23.16)(yaml@2.9.1)))
 
-  vite-plugin-inspect@12.1.0(@nuxt/kit@4.5.2(magic-string@1.4.1)(magicast@0.5.4)(oxc-parser@0.150.0)(rolldown@1.2.9)(unplugin@3.3.0(@rspack/core@2.2.6(@swc/helpers@0.5.23))(esbuild@0.28.2)(rolldown@1.2.9)(rollup@4.63.4)(vite@8.4.5(@types/node@26.6.2)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.100.0)(sass@1.109.0)(terser@5.46.1)(tsx@4.23.16)(yaml@2.9.1))))(cac@7.0.0)(srvx@1.0.5)(vite@8.4.5(@types/node@26.6.2)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.100.0)(sass@1.109.0)(terser@5.46.1)(tsx@4.23.16)(yaml@2.9.1)):
+  vite-plugin-inspect@12.1.0(@nuxt/kit@4.5.2(magic-string@1.4.1)(magicast@0.5.4)(oxc-parser@0.150.0)(rolldown@1.2.9)(unplugin@3.3.0(@rspack/core@2.2.6(@swc/helpers@0.5.23))(esbuild@0.28.2)(rolldown@1.2.9)(rollup@4.63.4)(vite@8.4.5(@types/node@26.6.2)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.100.0)(sass@1.109.0)(terser@5.46.1)(tsx@4.23.16)(yaml@2.9.1))))(cac@7.0.0)(crossws@0.4.12(srvx@1.0.5))(srvx@1.0.5)(vite@8.4.5(@types/node@26.6.2)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.100.0)(sass@1.109.0)(terser@5.46.1)(tsx@4.23.16)(yaml@2.9.1)):
     dependencies:
-      '@vitejs/devtools-kit': 0.7.6(cac@7.0.0)(srvx@1.0.5)(vite@8.4.5(@types/node@26.6.2)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.100.0)(sass@1.109.0)(terser@5.46.1)(tsx@4.23.16)(yaml@2.9.1))
+      '@vitejs/devtools-kit': 0.7.6(cac@7.0.0)(crossws@0.4.12(srvx@1.0.5))(srvx@1.0.5)(vite@8.4.5(@types/node@26.6.2)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.100.0)(sass@1.109.0)(terser@5.46.1)(tsx@4.23.16)(yaml@2.9.1))
       ansis: 4.6.0
       error-stack-parser-es: 2.0.1
       obug: 3.0.0
@@ -22309,6 +22347,8 @@ snapshots:
       vscode-languageserver-types: 3.18.3
       vscode-uri: 3.2.0
 
+  vscode-jsonrpc@10.0.2: {}
+
   vscode-jsonrpc@8.2.0: {}
 
   vscode-jsonrpc@9.0.2: {}
@@ -22564,6 +22604,17 @@ snapshots:
       '@vue/shared': 3.6.0-rc.20
     optionalDependencies:
       typescript: 6.0.3
+
+  vue@3.6.0-rc.20(typescript@7.1.2):
+    dependencies:
+      '@vue/compiler-dom': 3.6.0-rc.20
+      '@vue/compiler-sfc': 3.6.0-rc.20
+      '@vue/runtime-dom': 3.6.0-rc.20
+      '@vue/runtime-vapor': 3.6.0-rc.20(@vue/runtime-dom@3.6.0-rc.20)
+      '@vue/server-renderer': 3.6.0-rc.20
+      '@vue/shared': 3.6.0-rc.20
+    optionalDependencies:
+      typescript: 7.1.2
 
   w3c-xmlserializer@6.0.0:
     dependencies:

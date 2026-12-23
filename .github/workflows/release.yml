@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       channel:
-        description: 'npm dist-tag channel (auto infers from package versions / git tag)'
+        description: npm dist-tag channel (auto infers from package versions / git tag)
         type: choice
         default: auto
         options:
@@ -21,15 +21,15 @@ on:
           - next
           - latest
       dry_run:
-        description: 'Dry run only (validates and packs without publishing to npm)'
+        description: Dry run only (validates and packs without publishing to npm)
         type: boolean
         default: true
       skip_tests:
-        description: 'Skip unit tests / lint / typecheck (emergency re-runs only)'
+        description: Skip unit tests / lint / typecheck (emergency re-runs only)
         type: boolean
         default: false
       create_github_release:
-        description: 'Create a GitHub Release after publishing (manual dispatch)'
+        description: Create a GitHub Release after publishing (manual dispatch)
         type: boolean
         default: false
 

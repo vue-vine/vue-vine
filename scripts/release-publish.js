@@ -14,7 +14,7 @@ const REGISTRY_URL = 'https://registry.npmjs.org'
  * (e.g. `1.8.0-beta.0` -> `beta`, `1.8.0` -> `null`).
  */
 function parsePrereleaseChannel(version) {
-  const match = /^\d+\.\d+\.\d+(?:-([0-9A-Za-z-]+)(?:\.[0-9A-Za-z-]+)*)?(?:\+.*)?$/.exec(version)
+  const match = /^\d+\.\d+\.\d+(?:-([0-9A-Z-]+)(?:\.[0-9A-Z-]+)*)?(?:\+.*)?$/i.exec(version)
   if (!match) {
     return null
   }

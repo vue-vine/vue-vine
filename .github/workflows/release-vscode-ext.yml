@@ -8,15 +8,15 @@ on:
   workflow_dispatch:
     inputs:
       pre_release:
-        description: 'Publish as a VS Code Marketplace / Open VSX pre-release'
+        description: Publish as a VS Code Marketplace / Open VSX pre-release
         type: boolean
         default: false
       dry_run:
-        description: 'Pack .vsix artifact only without publishing'
+        description: Pack .vsix artifact only without publishing
         type: boolean
         default: true
       target:
-        description: 'Marketplace publish target'
+        description: Marketplace publish target
         type: choice
         default: both
         options:
