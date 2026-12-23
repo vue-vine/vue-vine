@@ -120,14 +120,33 @@ function generateTemplateVirtualCode(
     // Insert `__VLS_StyleScopedClasses`
     segments.push(...collectSegments(codegen.styleScopedClasses()))
 
-    // Collect all setup consts and refs
+    // Collect all setup consts and genuine Ref bindings.
+    // Destructured props and vineModel modifiers are marked `SETUP_REF` for runtime template
+    // compilation, but in TypeScript source they are plain values (not `Ref<T>`), so exclude
+    // them from `setupRefs` to prevent `@vue/language-core` from emitting invalid `.value` access.
+    const nonRefSetupBindings = new Set<string>()
+    for (const [propName, meta] of Object.entries(vineCompFn.propsDestructuredNames)) {
+      nonRefSetupBindings.add(propName)
+      if (meta.alias) {
+        nonRefSetupBindings.add(meta.alias)
+      }
+    }
+    for (const modelMeta of Object.values(vineCompFn.vineModels)) {
+      if (modelMeta.modifiersVarName) {
+        nonRefSetupBindings.add(modelMeta.modifiersVarName)
+      }
+      if (modelMeta.modelModifiersName) {
+        nonRefSetupBindings.add(modelMeta.modelModifiersName)
+      }
+    }
+
     const setupConsts = new Set<string>()
     const setupRefs = new Set<string>()
     for (const [name, bindingType] of Object.entries(vineCompFn.bindings)) {
       if (bindingType === VineBindingTypes.SETUP_CONST) {
         setupConsts.add(name)
       }
-      else if (bindingType === VineBindingTypes.SETUP_REF) {
+      else if (bindingType === VineBindingTypes.SETUP_REF && !nonRefSetupBindings.has(name)) {
         setupRefs.add(name)
       }
     }

@@ -51,7 +51,7 @@ export function codeInformationToSpanFeatures(
   if (data.semantic) {
     features |= SEMANTIC_FEATURES
   }
-  if (data.completion) {
+  if (data.completion || data.__propsCompletion || data.__importCompletion) {
     features |= COMPLETION_FEATURES
   }
   if (data.navigation) {
@@ -116,6 +116,41 @@ export function convertVolarMappingsToSpanMappings(
       mapping.lengths.length,
     )
 
+    // Volar `__combineToken` boundary-pair range mappings:
+    // two 0-length anchors `[start, 0]` and `[end, 0]` define a single diagnostic span
+    // `[generatedOffsets[0]..generatedOffsets[1]] -> [sourceOffsets[0]..sourceOffsets[1]]`
+    // (e.g. component props object `{ ... }` mapped to `<CompName>`).
+    if (
+      count === 2
+      && mapping.lengths[0] === 0
+      && mapping.lengths[1] === 0
+      && (mapping.generatedLengths?.[0] ?? 0) === 0
+      && (mapping.generatedLengths?.[1] ?? 0) === 0
+      && mapping.generatedOffsets[1] > mapping.generatedOffsets[0]
+      && mapping.sourceOffsets[1] >= mapping.sourceOffsets[0]
+    ) {
+      const virtualStart = mapping.generatedOffsets[0]
+      const virtualEnd = mapping.generatedOffsets[1]
+      const originalStart = mapping.sourceOffsets[0]
+      const originalEnd = mapping.sourceOffsets[1]
+      if (
+        virtualStart >= 0
+        && originalStart >= 0
+        && virtualEnd <= generatedText.length
+        && originalEnd <= originalText.length
+      ) {
+        fills.push({
+          virtualStart,
+          virtualEnd,
+          originalStart,
+          originalEnd,
+          kind: SpanMapKind.Atom,
+          features: SpanMapFeature.None,
+        })
+      }
+      continue
+    }
+
     for (let i = 0; i < count; i++) {
       const originalStart = mapping.sourceOffsets[i]
       const virtualStart = mapping.generatedOffsets[i]
@@ -169,9 +204,12 @@ export function convertVolarMappingsToSpanMappings(
     }
   }
 
-  // Prefer Verbatim over Atom, earlier start, and shorter (more specific) spans.
+  // Prefer Verbatim over Atom, feature-bearing over diagnostic-only,
+  // shorter (more specific) spans over wider spans, then earlier virtual start.
   candidates.sort((a, b) =>
     a.kind - b.kind
+    || (b.features ? 1 : 0) - (a.features ? 1 : 0)
+    || (a.originalEnd - a.originalStart) - (b.originalEnd - b.originalStart)
     || a.virtualStart - b.virtualStart
     || (a.virtualEnd - a.virtualStart) - (b.virtualEnd - b.virtualStart),
   )
@@ -179,7 +217,7 @@ export function convertVolarMappingsToSpanMappings(
   const selected: CandidateSpan[] = []
   const occupiedZeroStarts = new Set<number>()
 
-  const hasOverlap = (start: number, end: number): boolean => {
+  const hasVirtualOverlap = (start: number, end: number): boolean => {
     if (start === end) {
       if (occupiedZeroStarts.has(start)) {
         return true
@@ -189,8 +227,28 @@ export function convertVolarMappingsToSpanMappings(
     return selected.some(s => intervalsOverlap(start, end, s.virtualStart, s.virtualEnd))
   }
 
+  // TS 7.1 content mapper validator (TS100038) allows duplicate identical original spans,
+  // but rejects partially overlapping non-identical original spans.
+  const hasNonIdenticalOriginalOverlap = (oStart: number, oEnd: number): boolean => {
+    return selected.some((s) => {
+      if (oStart === s.originalStart && oEnd === s.originalEnd) {
+        return false
+      }
+      if (oStart === oEnd) {
+        return s.originalStart < oStart && oStart < s.originalEnd
+      }
+      if (s.originalStart === s.originalEnd) {
+        return oStart < s.originalStart && s.originalStart < oEnd
+      }
+      return intervalsOverlap(oStart, oEnd, s.originalStart, s.originalEnd)
+    })
+  }
+
   for (const candidate of candidates) {
-    if (hasOverlap(candidate.virtualStart, candidate.virtualEnd)) {
+    if (
+      hasVirtualOverlap(candidate.virtualStart, candidate.virtualEnd)
+      || hasNonIdenticalOriginalOverlap(candidate.originalStart, candidate.originalEnd)
+    ) {
       continue
     }
     selected.push(candidate)
@@ -206,7 +264,10 @@ export function convertVolarMappingsToSpanMappings(
   )
 
   for (const fill of fills) {
-    if (fill.virtualStart === fill.virtualEnd) {
+    if (
+      fill.virtualStart === fill.virtualEnd
+      || hasNonIdenticalOriginalOverlap(fill.originalStart, fill.originalEnd)
+    ) {
       continue
     }
     const overlapping = selected
@@ -238,10 +299,20 @@ export function convertVolarMappingsToSpanMappings(
     || a.virtualEnd - b.virtualEnd,
   )
 
-  // Merge adjacent compatible Verbatim segments to keep the wire payload compact.
+  // Count duplicate original spans so we never merge a shared span into a wider one
+  // (which would create a partial original overlap rejected by TS100038).
+  const originalSpanCounts = new Map<string, number>()
+  for (const span of selected) {
+    const key = `${span.originalStart}:${span.originalEnd}`
+    originalSpanCounts.set(key, (originalSpanCounts.get(key) ?? 0) + 1)
+  }
+
+  // Merge adjacent compatible Verbatim segments when neither original span is shared.
   const merged: CandidateSpan[] = []
   for (const span of selected) {
     const prev = merged[merged.length - 1]
+    const prevKey = prev ? `${prev.originalStart}:${prev.originalEnd}` : ''
+    const spanKey = `${span.originalStart}:${span.originalEnd}`
     if (
       prev
       && prev.kind === SpanMapKind.Verbatim
@@ -249,9 +320,12 @@ export function convertVolarMappingsToSpanMappings(
       && prev.features === span.features
       && prev.virtualEnd === span.virtualStart
       && prev.originalEnd === span.originalStart
+      && originalSpanCounts.get(prevKey) === 1
+      && originalSpanCounts.get(spanKey) === 1
     ) {
       prev.virtualEnd = span.virtualEnd
       prev.originalEnd = span.originalEnd
+      originalSpanCounts.set(`${prev.originalStart}:${prev.originalEnd}`, 1)
     }
     else {
       merged.push({ ...span })

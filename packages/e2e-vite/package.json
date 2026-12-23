@@ -17,6 +17,7 @@
     "@types/node": "catalog:types",
     "@vitejs/plugin-vue": "catalog:vite-ecosystem",
     "@vitejs/plugin-vue-jsx": "catalog:vite-ecosystem",
+    "@vue-vine/content-mapper": "workspace:*",
     "@vue-vine/eslint-config": "workspace:*",
     "@vue/test-utils": "catalog:vue-libs",
     "@vueuse/core": "catalog:vue-libs",

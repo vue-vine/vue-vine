@@ -172,4 +172,63 @@ describe('convertVolarMappingsToSpanMappings', () => {
     expect(result[1][1]).toBe(5)
     expect(result[1][4]).toBe(SpanMapKind.Verbatim)
   })
+
+  it('prevents partial original overlaps when an original span is referenced multiple times', () => {
+    const original = 'label '
+    const generated = '(__VLS_ctx.label );[label];'
+    const firstVirt = generated.indexOf('label ')
+    const secondVirt = generated.lastIndexOf('label')
+
+    const mappings: Mapping<VineCodeInformation>[] = [
+      {
+        sourceOffsets: [0],
+        generatedOffsets: [firstVirt],
+        lengths: [5],
+        data: { semantic: true },
+      },
+      {
+        sourceOffsets: [5],
+        generatedOffsets: [firstVirt + 5],
+        lengths: [1],
+        data: { semantic: true },
+      },
+      {
+        sourceOffsets: [0],
+        generatedOffsets: [secondVirt],
+        lengths: [5],
+        data: {},
+      },
+    ]
+
+    const result = convertVolarMappingsToSpanMappings(mappings, generated, original)
+    // Shared "label" (0..5) must NOT merge with trailing " " (5..6)
+    expect(result.some(m => m[2] === 0 && m[3] === 6)).toBe(false)
+    expect(result.filter(m => m[2] === 0 && m[3] === 5)).toHaveLength(2)
+  })
+
+  it('converts Volar __combineToken 0-length boundary pairs into diagnostic Atom spans', () => {
+    const original = '<CounterBadge />'
+    const generated = 'const __VLS_0 = CounterBadge;\n__VLS_1({\n});'
+    const propsStart = generated.indexOf('{\n}')
+    const propsEnd = propsStart + 3
+
+    const mappings: Mapping<VineCodeInformation>[] = [
+      {
+        sourceOffsets: [1],
+        generatedOffsets: [generated.indexOf('CounterBadge')],
+        lengths: [12],
+        data: { semantic: true, navigation: true },
+      },
+      {
+        sourceOffsets: [1, 13],
+        generatedOffsets: [propsStart, propsEnd],
+        lengths: [0, 0],
+        data: { verification: true },
+      },
+    ]
+
+    const result = convertVolarMappingsToSpanMappings(mappings, generated, original)
+    const propsMapping = result.find(m => m[0] === propsStart && m[1] === 3)
+    expect(propsMapping).toEqual([propsStart, 3, 1, 12, SpanMapKind.Atom, SpanMapFeature.None])
+  })
 })

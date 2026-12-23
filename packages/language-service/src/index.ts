@@ -50,7 +50,15 @@ export function createVueVineLanguagePlugin(
   let vineActiveModuleId: string | undefined
 
   return {
-    getLanguageId() {
+    getLanguageId(uriOrFileName) {
+      const moduleId = (
+        URI.isUri(uriOrFileName)
+          ? uriOrFileName.fsPath
+          : uriOrFileName
+      )
+      if (moduleId.endsWith('.vine')) {
+        return 'vine'
+      }
       return undefined
     },
     createVirtualCode(uriOrFileName, langaugeId, snapshot) {
@@ -86,7 +94,9 @@ export function createVueVineLanguagePlugin(
       }
     },
     typescript: {
-      extraFileExtensions: [],
+      extraFileExtensions: [
+        { extension: 'vine', isMixedContent: true, scriptKind: ts.ScriptKind.Deferred },
+      ],
       getServiceScript(root) {
         for (const code of forEachEmbeddedCode(root)) {
           if (code.id === 'root') {

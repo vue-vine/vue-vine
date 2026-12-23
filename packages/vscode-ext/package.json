@@ -32,7 +32,11 @@
         "extensions": [
           ".vine"
         ],
-        "configuration": "./language/vine-configuration.json"
+        "configuration": "./language/vine-configuration.json",
+        "icon": {
+          "light": "./assets/ext-icon.png",
+          "dark": "./assets/ext-icon.png"
+        }
       },
       {
         "id": "vine-vue-template",
