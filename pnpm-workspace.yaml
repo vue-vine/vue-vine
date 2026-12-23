@@ -152,6 +152,7 @@ catalogs:
     volar-service-typescript: *volar-services
   vscode:
     '@vscode/vsce': ^4.0.0
+    monogram: github:johnsoncodehk/monogram#c96e6c00117fc2d03fb7f945ebd2a0159725921f
     reactive-vscode: ^1.0.2
     vscode-css-languageservice: ^6.3.10
     vscode-html-languageservice: ^5.6.2

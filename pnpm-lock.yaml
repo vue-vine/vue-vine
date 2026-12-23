@@ -505,6 +505,9 @@ catalogs:
     '@vscode/vsce':
       specifier: ^4.0.0
       version: 4.0.0
+    monogram:
+      specifier: github:johnsoncodehk/monogram#c96e6c00117fc2d03fb7f945ebd2a0159725921f
+      version: https://codeload.github.com/johnsoncodehk/monogram/tar.gz/c96e6c00117fc2d03fb7f945ebd2a0159725921f
     reactive-vscode:
       specifier: ^1.0.2
       version: 1.0.2
@@ -1259,12 +1262,18 @@ importers:
       '@vue-vine/language-service':
         specifier: workspace:*
         version: link:../language-service
+      monogram:
+        specifier: catalog:vscode
+        version: https://codeload.github.com/johnsoncodehk/monogram/tar.gz/c96e6c00117fc2d03fb7f945ebd2a0159725921f
       ovsx:
         specifier: catalog:cli
         version: 1.2.0(@types/node@26.6.2)(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
       reactive-vscode:
         specifier: catalog:vscode
         version: 1.0.2(@types/vscode@1.138.0)
+      shiki:
+        specifier: catalog:docs
+        version: 4.8.2
 
   packages/vue-vine:
     dependencies:
@@ -8501,6 +8510,10 @@ packages:
 
   module-replacements@3.4.0:
     resolution: {integrity: sha512-NKBNFM/uAUvSs+LOYfSly4EwrC9bgMoFuEnqNNjcDb910W+5IgS2KMB2ERLm5YZZm7R187jx1dMA9pOPvqbSbw==}
+
+  monogram@https://codeload.github.com/johnsoncodehk/monogram/tar.gz/c96e6c00117fc2d03fb7f945ebd2a0159725921f:
+    resolution: {gitHosted: true, integrity: sha512-0KH6VHnju3ngwUhXBiEiDNQup53RWyg18HgYAbfYqW7ml4GNYbczvUqFPyakVHe9hyFrUGtstDkbeOwJjZ7HFQ==, tarball: https://codeload.github.com/johnsoncodehk/monogram/tar.gz/c96e6c00117fc2d03fb7f945ebd2a0159725921f}
+    version: 0.1.0
 
   mri@1.2.0:
     resolution: {integrity: sha512-tzzskb3bG8LvYGFF/mDTpq3jpI6Q9wc3LEmBaghu+DdCssd1FakN7Bc0hVNmEyGq1bq3RgfkCb3cmQLpNPOroA==}
@@ -19366,6 +19379,8 @@ snapshots:
   modern-tar@0.8.7: {}
 
   module-replacements@3.4.0: {}
+
+  monogram@https://codeload.github.com/johnsoncodehk/monogram/tar.gz/c96e6c00117fc2d03fb7f945ebd2a0159725921f: {}
 
   mri@1.2.0: {}
 

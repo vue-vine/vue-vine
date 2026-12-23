@@ -64,7 +64,8 @@
         "scopeName": "source.vine-vue-template",
         "path": "./syntaxes/vine-vue-template.json",
         "embeddedLanguages": {
-          "source.ts": "typescript"
+          "source.ts": "typescript",
+          "source.ts.embedded.html.vue": "typescript"
         }
       },
       {
@@ -87,7 +88,7 @@
         "embeddedLanguages": {
           "source.vine-vue-template": "vine-vue-template",
           "source.css": "css",
-          "source.css.scess": "scss",
+          "source.css.scss": "scss",
           "source.css.less": "less",
           "source.css.postcss": "postcss",
           "source.sass": "sass",
@@ -138,10 +139,12 @@
     ]
   },
   "scripts": {
-    "lint": "eslint src --ext ts",
+    "gen:grammar": "tsx grammar/generate.ts",
+    "lint": "eslint src grammar --ext ts",
     "pack:ext": "vsce pack",
     "publish:ext": "vsce publish",
     "publish:osvx": "ovsx publish",
+    "test": "vitest",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
@@ -151,7 +154,9 @@
     "@vscode/vsce": "catalog:vscode",
     "@vue-vine/language-server": "workspace:*",
     "@vue-vine/language-service": "workspace:*",
+    "monogram": "catalog:vscode",
     "ovsx": "catalog:cli",
-    "reactive-vscode": "catalog:vscode"
+    "reactive-vscode": "catalog:vscode",
+    "shiki": "catalog:docs"
   }
 }
