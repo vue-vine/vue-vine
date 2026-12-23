@@ -30,7 +30,6 @@ import {
   assertMacroCallMustBeBare,
   assertMacroCanOnlyHaveOneObjLiteralArg,
   assertMacroVariableDeclarationMustBeIdentifier,
-  vitestLogMacroAssert,
 } from './shared'
 import { assertVineSlotsUsage } from './slots'
 
@@ -255,7 +254,6 @@ export function validateMacrosUsage(
       const isPass = lastRecord
         ? assert(assertCtx, lastRecord.node, lastRecord)
         : true
-      vitestLogMacroAssert(macroName, isPass)
       if (!isPass) {
         isAssertsPass = false
       }

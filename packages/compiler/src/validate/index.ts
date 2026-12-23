@@ -11,7 +11,6 @@ import { vineErr } from '../diagnostics'
 import { validateMacrosUsage } from './macros'
 import { validateVineModel } from './model'
 import { validateVineFunctionCompProps } from './props'
-import { wrapVineValidatorWithLog } from './shared'
 
 /**
  * Vine macro calls must be inside a valid Vine component function.
@@ -77,19 +76,19 @@ function validateVineTemplateStringUsage(
   return isVineTemplateUsagePass
 }
 
-const validatesFromRoot: VineValidator[] = wrapVineValidatorWithLog([
+const validatesFromRoot: VineValidator[] = [
   validateNoOutsideMacroCalls,
-])
+]
 
-const validatesFromVineFnItself: VineValidator[] = wrapVineValidatorWithLog([
+const validatesFromVineFnItself: VineValidator[] = [
   validateVineTemplateStringUsage,
   validateMacrosUsage,
   validateVineModel,
-])
+]
 
-const validatesFromVineFnDecl: VineValidator[] = wrapVineValidatorWithLog([
+const validatesFromVineFnDecl: VineValidator[] = [
   validateVineFunctionCompProps,
-])
+]
 
 function createVineValidator(
   vineCompilerHooks: VineCompilerHooks,

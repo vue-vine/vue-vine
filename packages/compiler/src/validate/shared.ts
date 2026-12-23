@@ -13,14 +13,12 @@ import type {
   VINE_MACRO_NAMES,
   VineValidatorCtx,
 } from '../types'
-import process from 'node:process'
 import {
   isIdentifier,
   isObjectExpression,
 } from '@babel/types'
 import { getVineMacroCalleeName } from '../babel-helpers/ast'
 import { vineErr } from '../diagnostics'
-import { colorful } from '../utils/color-string'
 
 export interface InternalVineValidatorCtx extends VineValidatorCtx {
   fileAstCollection: VineFileAstCollection
@@ -42,35 +40,6 @@ export type MacroAssert = (
   macroCallNode: CallExpression,
   record?: MacroCallRecord,
 ) => boolean
-
-export function wrapVineValidatorWithLog(validators: VineValidator[]): VineValidator[] {
-  return process.env.VINE_DEV_VITEST === 'true'
-    ? validators.map(validator => (...args: Parameters<VineValidator>) => {
-        const isPass = validator(...args)
-        // Bypass this ESLint is for local development to find out which test case is failed,
-        // eslint-disable-next-line no-console
-        console.log(`${
-          colorful(' VINE VALIDATE ', ['bgGreen', 'white'])
-        } ${validator.name} => ${
-          colorful(isPass ? 'PASS' : 'FAIL', [isPass ? 'green' : 'red'])
-        }`)
-        return isPass
-      })
-    : validators
-}
-
-export function vitestLogMacroAssert(macroName: string, isPass: boolean): void {
-  if (process.env.VINE_DEV_VITEST !== 'true') {
-    return
-  }
-  // Bypass this ESLint is for local development to find out which assert is failed,
-  // eslint-disable-next-line no-console
-  console.log(`${
-    colorful(' VINE MACRO ASSERT ', ['bgMagenta', 'white'])
-  } ${macroName} => ${
-    colorful(isPass ? 'PASS' : 'FAIL', [isPass ? 'green' : 'red'])
-  }`)
-}
 
 export function assertMacroCallMustBeBare(
   { vineCompilerHooks, vineFileCtx }: InternalMacroAssertCtx,

@@ -31,7 +31,6 @@
   ],
   "scripts": {
     "test": "vitest",
-    "test:verbose": "VINE_DEV_VITEST=true vitest",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
