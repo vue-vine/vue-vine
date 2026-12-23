@@ -2,7 +2,7 @@
   "publisher": "ShenQingchuan",
   "name": "vue-vine-extension",
   "displayName": "Vue Vine",
-  "version": "1.7.27",
+  "version": "1.7.28",
   "private": true,
   "description": "Vue Vine extension for syntax highlight and language features",
   "repository": {
@@ -129,12 +129,6 @@
         "command": "vine.action.restartServer",
         "title": "Restart Vue Vine and TS servers",
         "category": "Vue Vine"
-      }
-    ],
-    "configuration": [
-      {
-        "title": "Vue Vine",
-        "properties": {}
       }
     ]
   },
