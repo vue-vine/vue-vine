@@ -17,12 +17,11 @@ import type {
   TSTypeLiteral,
   TSTypeParameterDeclaration,
   VariableDeclaration,
-  VariableDeclarator,
 } from '@babel/types'
 import type { BindingTypes } from '@vue/compiler-dom'
+import type { BaseCountingMacroName, VineCompFnAstCollection, VineFileAstCollection } from './ast-collect'
 import type {
   VineAnalyzeCtx as AnalyzeCtx,
-  VineAnalyzeRunner as AnalyzeRunner,
   BabelFunctionNodeTypes,
   MacrosInfoForVolar,
   Nil,
@@ -73,29 +72,18 @@ import {
 import { walkIdentifiers } from '@vue/compiler-dom'
 import hashId from 'hash-sum'
 
+import { getOrCollectFileAst } from './ast-collect'
 import {
   canNeverBeRef,
-  findVineTagTemplateStringReturn,
-  getAllVinePropMacroCall,
   getFunctionParams,
   getFunctionPickedInfos,
   getImportStatements,
   getTSTypeLiteralPropertySignatureName,
-  getVineMacroCalleeName,
   getVinePropCallTypeParams,
   isBabelFunctionTypes,
   isCallOf,
   isStaticNode,
-  isUseTemplateRefCall,
   isVineCompFnDecl,
-  isVineCustomElement,
-  isVineEmits,
-  isVineMacroCallExpression,
-  isVineMacroOf,
-  isVineModel,
-  isVineSlots,
-  isVineStyle,
-  isVineValidators,
   isVineVaporTaggedTemplateString,
   tryInferExpressionTSType,
 } from './babel-helpers/ast'
@@ -105,29 +93,30 @@ import { parseCssVars } from './style/analyze-css-vars'
 import { isImportUsed } from './template/import-usage-check'
 import { checkForBoolean, resolveVineCompFnProps } from './ts-morph/resolve-type'
 import { VinePropsDefinitionBy } from './types'
-import { _breakableTraverse, createLinkedCodeTag, exitTraverse, isBasicBoolTypeNames } from './utils'
+import { createLinkedCodeTag, isBasicBoolTypeNames } from './utils'
+
+interface TopLevelBindingEntry {
+  name: string
+  type: BindingTypes
+  overwrite: boolean
+}
+
+interface InternalAnalyzeCtx extends AnalyzeCtx {
+  compFnCollection?: VineCompFnAstCollection
+  topLevelBindings: TopLevelBindingEntry[]
+}
+
+type InternalAnalyzeRunner = (
+  analyzeCtx: InternalAnalyzeCtx,
+  fnItselfNode: BabelFunctionNodeTypes,
+) => void
 
 function storeTheOnlyMacroCallArg(
-  macroName: VINE_MACRO_NAMES,
-  callback: (analyzeCtx: AnalyzeCtx, macroCall: CallExpression, macroCallArg: Node) => void,
-): AnalyzeRunner {
-  const findMacroCallNode: (fnItselfNode: BabelFunctionNodeTypes) => CallExpression | undefined = (
-    fnItselfNode,
-  ) => {
-    let vineExposeMacroCall: CallExpression | undefined
-    _breakableTraverse(fnItselfNode, {
-      enter(descendant) {
-        if (isVineMacroOf(macroName)(descendant)) {
-          vineExposeMacroCall = descendant
-          throw exitTraverse
-        }
-      },
-    })
-    return vineExposeMacroCall
-  }
-
-  return (analyzeCtx, fnItselfNode) => {
-    const macroCall = findMacroCallNode(fnItselfNode)
+  macroName: BaseCountingMacroName,
+  callback: (analyzeCtx: InternalAnalyzeCtx, macroCall: CallExpression, macroCallArg: Node) => void,
+): InternalAnalyzeRunner {
+  return (analyzeCtx) => {
+    const macroCall = analyzeCtx.compFnCollection?.countingMacros[macroName]?.[0]?.node
     if (!macroCall) {
       return
     }
@@ -392,8 +381,8 @@ function getTsMorph(
   return vineCompilerHooks.getTsMorph()
 }
 
-const analyzeVineProps: AnalyzeRunner = (
-  { vineCompilerHooks, vineCompFnCtx, vineFileCtx },
+const analyzeVineProps: InternalAnalyzeRunner = (
+  { vineCompilerHooks, vineCompFnCtx, vineFileCtx, compFnCollection },
   fnItselfNode,
 ) => {
   const formalParams = getFunctionParams(fnItselfNode)
@@ -534,19 +523,29 @@ const analyzeVineProps: AnalyzeRunner = (
     vineCompFnCtx.propsDefinitionBy = VinePropsDefinitionBy.macro
 
     // No formal parameters, analyze props by macro calls
-    const allVinePropMacroCalls = getAllVinePropMacroCall(fnItselfNode)
+    const vinePropRecords = compFnCollection?.vinePropCalls ?? []
 
-    allVinePropMacroCalls.forEach(({ macroCall, identifier: propVarIdentifier, jsDocComments }) => {
+    for (const record of vinePropRecords) {
+      const { node: macroCall, calleeName, parentVarDecl, parentVarDeclarator } = record
+      if (!parentVarDeclarator || !isIdentifier(parentVarDeclarator.id)) {
+        continue
+      }
+      const propVarIdentifier = parentVarDeclarator.id
+      const jsDocComments = parentVarDecl
+        ?.leadingComments
+        ?.filter(comment => comment.type === 'CommentBlock')
+        ?? []
+
       // Collect prop's information
       const propName = propVarIdentifier.name
-      const macroCalleeName = getVineMacroCalleeName(macroCall) as VINE_MACRO_NAMES
+      const macroCalleeName = calleeName as VINE_MACRO_NAMES
       const propMeta: VinePropMeta = {
         isFromMacroDefine: true,
         isRequired: macroCalleeName !== 'vineProp.optional',
         isMaybeBool: false,
         typeAnnotationRaw: 'any',
         macroDeclaredIdentifier: propVarIdentifier,
-        jsDocComments: jsDocComments ?? [],
+        jsDocComments,
       }
       vineCompFnCtx.props[propName] = propMeta
       vineCompFnCtx.bindings[propName] = VineBindingTypes.SETUP_REF
@@ -563,7 +562,7 @@ const analyzeVineProps: AnalyzeRunner = (
         // TypeScript will report but it's not guranteed that there's a default value.
         propMeta.default = macroCall.arguments[0]
         if (!propMeta.default) {
-          return
+          continue
         }
 
         propMeta.validator = macroCall.arguments[1]
@@ -605,21 +604,14 @@ const analyzeVineProps: AnalyzeRunner = (
         )
         propMeta.typeAnnotationRaw = macroCallTypeParam
       }
-    })
+    }
   }
 }
 
-const analyzeVineValidators: AnalyzeRunner = (
-  { vineCompilerHooks, vineCompFnCtx, vineFileCtx }: AnalyzeCtx,
-  fnItselfNode: BabelFunctionNodeTypes,
+const analyzeVineValidators: InternalAnalyzeRunner = (
+  { vineCompilerHooks, vineCompFnCtx, vineFileCtx, compFnCollection },
 ) => {
-  let vineValidatorsMacroCall: CallExpression | undefined
-  _breakableTraverse(fnItselfNode, (node) => {
-    if (isVineValidators(node)) {
-      vineValidatorsMacroCall = node
-      throw exitTraverse
-    }
-  })
+  const vineValidatorsMacroCall = compFnCollection?.countingMacros.vineValidators[0]?.node
   if (
     !vineValidatorsMacroCall
     || !vineValidatorsMacroCall.arguments[0]
@@ -673,32 +665,21 @@ const analyzeVineValidators: AnalyzeRunner = (
   })
 }
 
-const analyzeVineEmits: AnalyzeRunner = (
-  analyzeCtx: AnalyzeCtx,
-  fnItselfNode: BabelFunctionNodeTypes,
+const analyzeVineEmits: InternalAnalyzeRunner = (
+  analyzeCtx,
 ) => {
-  const { vineCompFnCtx } = analyzeCtx
-  let vineEmitsMacroCall: CallExpression | undefined
-  let parentVarDecl: VariableDeclarator | undefined
-  _breakableTraverse(fnItselfNode, {
-    enter(descendant, parent) {
-      if (isVineEmits(descendant)) {
-        vineEmitsMacroCall = descendant
-        const foundVarDeclAncestor = parent.find(ancestor => (isVariableDeclarator(ancestor.node)))
-        parentVarDecl = foundVarDeclAncestor?.node as VariableDeclarator
-
-        vineCompFnCtx.macrosInfoForVolar.push({
-          macroType: 'vineEmits',
-          macroCall: vineEmitsMacroCall,
-        })
-
-        throw exitTraverse
-      }
-    },
-  })
-  if (!vineEmitsMacroCall) {
+  const { vineCompFnCtx, compFnCollection } = analyzeCtx
+  const emitsRecord = compFnCollection?.countingMacros.vineEmits[0]
+  if (!emitsRecord) {
     return
   }
+  const vineEmitsMacroCall = emitsRecord.node
+  const parentVarDecl = emitsRecord.parentVarDeclarator
+
+  vineCompFnCtx.macrosInfoForVolar.push({
+    macroType: 'vineEmits',
+    macroCall: vineEmitsMacroCall,
+  })
   const typeParam = vineEmitsMacroCall.typeArguments?.params[0]
   const callArg = vineEmitsMacroCall.arguments[0]
 
@@ -735,29 +716,98 @@ const analyzeVineEmits: AnalyzeRunner = (
   }
 }
 
-const analyzeVineBindings: AnalyzeRunner = (
-  analyzeCtx: AnalyzeCtx,
-  fnItselfNode: BabelFunctionNodeTypes,
+function computeTopLevelBindings(
+  vineFileCtx: VineFileCtx,
+  fileAstCollection: VineFileAstCollection,
+): TopLevelBindingEntry[] {
+  const entries: TopLevelBindingEntry[] = []
+  for (let stmt of vineFileCtx.root.program.body) {
+    if (!isDeclaration(stmt)) {
+      continue
+    }
+    const pickedInfos = fileAstCollection.fnDeclInfos.get(stmt)
+    if (pickedInfos) {
+      for (const { fnName } of pickedInfos) {
+        entries.push({ name: fnName, type: VineBindingTypes.SETUP_CONST, overwrite: true })
+      }
+      continue
+    }
+    if (isVineCompFnDecl(stmt)) {
+      const infos = getFunctionPickedInfos(stmt)
+      for (const { fnName } of infos) {
+        entries.push({ name: fnName, type: VineBindingTypes.SETUP_CONST, overwrite: true })
+      }
+      continue
+    }
+
+    let declStmt: Declaration = stmt
+    if (
+      (isExportDefaultDeclaration(declStmt)
+        || isExportNamedDeclaration(declStmt))
+      && isDeclaration(declStmt.declaration)
+    ) {
+      declStmt = declStmt.declaration
+    }
+
+    if (isVariableDeclaration(declStmt)) {
+      const bindingType = declStmt.kind === 'const'
+        ? VineBindingTypes.LITERAL_CONST
+        : VineBindingTypes.SETUP_LET
+      for (const decl of declStmt.declarations) {
+        if (isVariableDeclarator(decl)) {
+          if (isIdentifier(decl.id)) {
+            entries.push({ name: decl.id.name, type: bindingType, overwrite: false })
+          }
+          // Support destructured top-level declarations
+          else if (isObjectPattern(decl.id)) {
+            for (const p of decl.id.properties) {
+              if (p.type === 'ObjectProperty' && isIdentifier(p.key)) {
+                entries.push({ name: p.key.name, type: bindingType, overwrite: false })
+              }
+              else if (p.type === 'RestElement' && isIdentifier(p.argument)) {
+                entries.push({ name: p.argument.name, type: bindingType, overwrite: false })
+              }
+            }
+          }
+          else if (isArrayPattern(decl.id)) {
+            for (const el of decl.id.elements) {
+              if (el && el.type === 'Identifier') {
+                entries.push({ name: el.name, type: bindingType, overwrite: false })
+              }
+            }
+          }
+        }
+      }
+    }
+    else if (
+      (
+        isFunctionDeclaration(declStmt)
+        || isClassDeclaration(declStmt)
+      ) && declStmt.id
+    ) {
+      entries.push({ name: declStmt.id.name, type: VineBindingTypes.LITERAL_CONST, overwrite: true })
+    }
+    else if (isTSEnumDeclaration(declStmt)) {
+      entries.push({ name: declStmt.id!.name, type: VineBindingTypes.LITERAL_CONST, overwrite: false })
+    }
+  }
+  return entries
+}
+
+const analyzeVineBindings: InternalAnalyzeRunner = (
+  analyzeCtx,
+  fnItselfNode,
 ) => {
-  const { vineFileCtx, vineCompFnCtx } = analyzeCtx
-  const notContainsMacroStatements: Statement[] = []
+  const { vineFileCtx, vineCompFnCtx, compFnCollection, topLevelBindings } = analyzeCtx
   const fnBody = fnItselfNode.body
   if (!isBlockStatement(fnBody)) {
     return
   }
+  const macroCallStmts = compFnCollection?.macroCallStmts
   for (const stmt of fnBody.body) {
-    let hasMacroCall = false
-    _breakableTraverse(stmt, (node) => {
-      if (isVineMacroCallExpression(node)) {
-        hasMacroCall = true
-        throw exitTraverse
-      }
-    })
-    if (!hasMacroCall) {
-      notContainsMacroStatements.push(stmt)
+    if (macroCallStmts?.has(stmt)) {
+      continue
     }
-  }
-  for (const stmt of notContainsMacroStatements) {
     const isAllLiteral = analyzeVineFnBodyStmtForBindings(analyzeCtx, stmt)
     if (isAllLiteral) {
       vineCompFnCtx.hoistSetupStmts.push(stmt)
@@ -786,97 +836,28 @@ const analyzeVineBindings: AnalyzeRunner = (
   // #32 Append all valid declarations in top level scope
   // to current VCF's bindings, helping Vue template compiler
   // to know how to resolve them.
-  const allTopLevelDeclStmts = vineFileCtx.root.program.body
-    .filter((stmt): stmt is Declaration => isDeclaration(stmt))
-  for (let declStmt of allTopLevelDeclStmts) {
-    if (isVineCompFnDecl(declStmt)) {
-      const pickedInfos = getFunctionPickedInfos(declStmt)
-      pickedInfos.forEach(({ fnName }) => {
-        vineCompFnCtx.bindings[fnName] = VineBindingTypes.SETUP_CONST
-      })
-      continue
+  for (const entry of topLevelBindings) {
+    if (entry.overwrite) {
+      vineCompFnCtx.bindings[entry.name] = entry.type
     }
-
-    if (
-      (isExportDefaultDeclaration(declStmt)
-        || isExportNamedDeclaration(declStmt))
-      && isDeclaration(declStmt.declaration)
-    ) {
-      declStmt = declStmt.declaration
-    }
-
-    if (isVariableDeclaration(declStmt)) {
-      for (const decl of declStmt.declarations) {
-        if (isVariableDeclarator(decl)) {
-          if (isIdentifier(decl.id)) {
-            const name = decl.id.name
-            vineCompFnCtx.bindings[name] ??= declStmt.kind === 'const'
-              ? VineBindingTypes.LITERAL_CONST
-              : VineBindingTypes.SETUP_LET
-          }
-          // Support destructured top-level declarations
-          else if (isObjectPattern(decl.id)) {
-            for (const p of decl.id.properties) {
-              if (p.type === 'ObjectProperty' && isIdentifier(p.key)) {
-                const name = p.key.name
-                vineCompFnCtx.bindings[name] ??= declStmt.kind === 'const'
-                  ? VineBindingTypes.LITERAL_CONST
-                  : VineBindingTypes.SETUP_LET
-              }
-              else if (p.type === 'RestElement' && isIdentifier(p.argument)) {
-                const name = p.argument.name
-                vineCompFnCtx.bindings[name] ??= declStmt.kind === 'const'
-                  ? VineBindingTypes.LITERAL_CONST
-                  : VineBindingTypes.SETUP_LET
-              }
-            }
-          }
-          else if (isArrayPattern(decl.id)) {
-            decl.id.elements.forEach((el) => {
-              if (el && el.type === 'Identifier') {
-                const name = el.name
-                vineCompFnCtx.bindings[name] ??= declStmt.kind === 'const'
-                  ? VineBindingTypes.LITERAL_CONST
-                  : VineBindingTypes.SETUP_LET
-              }
-            })
-          }
-        }
-      }
-    }
-    else if (
-      (
-        isFunctionDeclaration(declStmt)
-        || isClassDeclaration(declStmt)
-      ) && declStmt.id
-    ) {
-      vineCompFnCtx.bindings[declStmt.id.name] = VineBindingTypes.LITERAL_CONST
-    }
-    else if (isTSEnumDeclaration(declStmt)) {
-      vineCompFnCtx.bindings[declStmt.id!.name] ??= VineBindingTypes.LITERAL_CONST
+    else {
+      vineCompFnCtx.bindings[entry.name] ??= entry.type
     }
   }
 }
 
-const analyzeVineStyle: AnalyzeRunner = (
-  { vineFileCtx, vineCompFnCtx, vineCompilerHooks }: AnalyzeCtx,
-  fnItselfNode: BabelFunctionNodeTypes,
+const analyzeVineStyle: InternalAnalyzeRunner = (
+  { vineFileCtx, vineCompFnCtx, vineCompilerHooks, compFnCollection },
 ) => {
-  let vineStyleMacroCalls: CallExpression[] = []
-  _breakableTraverse(fnItselfNode, (node) => {
-    if (isVineStyle(node)) {
-      vineStyleMacroCalls.push(node)
-    }
-  })
+  const vineStyleRecords = compFnCollection?.countingMacros.vineStyle ?? []
   // Our validation has guranteed that `vineStyle` macro call
   // has only one argument, and it maybe a string literal, a template literal,
   // or a tagged template expression.
-  if (!vineStyleMacroCalls.length) {
+  if (!vineStyleRecords.length) {
     return
   }
 
-  for (const vineStyleMacroCall of vineStyleMacroCalls) {
-    const macroCalleeName = getVineMacroCalleeName(vineStyleMacroCall)
+  for (const { node: vineStyleMacroCall, calleeName: macroCalleeName } of vineStyleRecords) {
     const vineStyleArg = vineStyleMacroCall.arguments[0]
     if (!vineStyleArg) {
       return
@@ -948,44 +929,29 @@ const analyzeVineStyle: AnalyzeRunner = (
   }
 }
 
-const analyzeVineCustomElement: AnalyzeRunner = (
-  { vineCompFnCtx }: AnalyzeCtx,
-  fnItselfNode: BabelFunctionNodeTypes,
+const analyzeVineCustomElement: InternalAnalyzeRunner = (
+  { vineCompFnCtx, compFnCollection },
 ) => {
-  // Find if there's any `vineCustomElement` macro call exists
-  _breakableTraverse(fnItselfNode, (node) => {
-    if (isVineCustomElement(node)) {
-      vineCompFnCtx.isCustomElement = true
-      throw exitTraverse
-    }
-  })
+  if (compFnCollection && compFnCollection.countingMacros.vineCustomElement.length > 0) {
+    vineCompFnCtx.isCustomElement = true
+  }
 }
 
-const analyzeVineSlots: AnalyzeRunner = (
-  { vineCompFnCtx },
-  fnItselfNode,
+const analyzeVineSlots: InternalAnalyzeRunner = (
+  { vineCompFnCtx, compFnCollection },
 ) => {
-  // Find if there's any `vineSlots` macro call exists
-  let vineSlotsMacroCall: CallExpression | undefined
-  let parentVarDecl: VariableDeclarator | undefined
-  _breakableTraverse(fnItselfNode, (node, parent) => {
-    if (isVineSlots(node)) {
-      vineSlotsMacroCall = node
-      const foundVarDeclAncestor = parent.find(ancestor => (isVariableDeclarator(ancestor.node)))
-      parentVarDecl = foundVarDeclAncestor?.node as VariableDeclarator
-
-      vineCompFnCtx.macrosInfoForVolar.push({
-        macroType: 'vineSlots',
-        macroCall: node,
-      })
-
-      throw exitTraverse
-    }
-  })
-
-  if (!vineSlotsMacroCall) {
+  const slotsRecord = compFnCollection?.countingMacros.vineSlots[0]
+  if (!slotsRecord) {
     return
   }
+
+  const vineSlotsMacroCall = slotsRecord.node
+  const parentVarDecl = slotsRecord.parentVarDeclarator
+
+  vineCompFnCtx.macrosInfoForVolar.push({
+    macroType: 'vineSlots',
+    macroCall: vineSlotsMacroCall,
+  })
 
   // Traverse vineSlots type parameter and save all the property sigantures' name and its type annotation
   const typeParam = vineSlotsMacroCall.typeArguments?.params[0]
@@ -1025,28 +991,13 @@ const analyzeVineSlots: AnalyzeRunner = (
   }
 }
 
-const analyzeVineModel: AnalyzeRunner = (
-  { vineCompFnCtx },
-  fnItselfNode,
+const analyzeVineModel: InternalAnalyzeRunner = (
+  { vineCompFnCtx, compFnCollection },
 ) => {
-  // Find if all `vineModel` macro call exists
-  const vineModelMacroCalls: Array<{
-    macroCall: CallExpression
-    parentVarDecl?: VariableDeclarator
-  }> = []
-
-  _breakableTraverse(fnItselfNode, (node, parent) => {
-    if (isVineModel(node)) {
-      const foundVarDeclAncestor = parent.find(ancestor => (isVariableDeclarator(ancestor.node)))
-      vineModelMacroCalls.push({
-        macroCall: node,
-        parentVarDecl: foundVarDeclAncestor?.node as VariableDeclarator,
-      })
-    }
-  })
+  const vineModelRecords = compFnCollection?.vineModelCalls ?? []
 
   // Traverse all `vineModel` macro calls
-  for (const { macroCall, parentVarDecl } of vineModelMacroCalls) {
+  for (const { node: macroCall, parentVarDeclarator: parentVarDecl } of vineModelRecords) {
     if (!parentVarDecl) {
       continue
     }
@@ -1159,16 +1110,10 @@ const analyzeVineModel: AnalyzeRunner = (
   }
 }
 
-const analyzeUseTemplateRef: AnalyzeRunner = (
-  { vineCompFnCtx },
-  fnItselfNode,
+const analyzeUseTemplateRef: InternalAnalyzeRunner = (
+  { vineCompFnCtx, compFnCollection },
 ) => {
-  const useTemplateRefMacroCalls: CallExpression[] = []
-  _breakableTraverse(fnItselfNode, (node) => {
-    if (isUseTemplateRefCall(node)) {
-      useTemplateRefMacroCalls.push(node)
-    }
-  })
+  const useTemplateRefMacroCalls = compFnCollection?.useTemplateRefCalls ?? []
   if (!useTemplateRefMacroCalls.length) {
     return
   }
@@ -1180,7 +1125,7 @@ const analyzeUseTemplateRef: AnalyzeRunner = (
   )
 }
 
-const analyzeRunners: AnalyzeRunner[] = [
+const analyzeRunners: InternalAnalyzeRunner[] = [
   analyzeVineProps,
   analyzeVineValidators,
   analyzeVineEmits,
@@ -1194,7 +1139,7 @@ const analyzeRunners: AnalyzeRunner[] = [
   analyzeUseTemplateRef,
 ]
 
-function analyzeDifferentKindVineFunctionDecls(analyzeCtx: AnalyzeCtx) {
+function analyzeDifferentKindVineFunctionDecls(analyzeCtx: InternalAnalyzeCtx) {
   const { vineCompFnCtx } = analyzeCtx
   const { fnItselfNode } = vineCompFnCtx
   if (!fnItselfNode) {
@@ -1291,6 +1236,8 @@ function buildVineCompFnCtx(
   vineCompilerHooks: VineCompilerHooks,
   vineFileCtx: VineFileCtx,
   vineFnInfo: VineFnPickedInfo,
+  compFnCollection: VineCompFnAstCollection | undefined,
+  topLevelBindings: TopLevelBindingEntry[],
 ) {
   // Get the function AST node itself
   // - for normal function declaration `function xxx(...) {...}`:
@@ -1300,12 +1247,8 @@ function buildVineCompFnCtx(
   //       - `const xxx = (...) => {...}`:
   //       the AST node is the the function expression
   const { fnDeclNode, fnName, fnItselfNode } = vineFnInfo
-  const {
-    templateReturn,
-    templateStringNode,
-  } = findVineTagTemplateStringReturn(
-    fnDeclNode,
-  )
+  const templateReturn = compFnCollection?.templateReturn
+  const templateStringNode = compFnCollection?.templateStringNode
   const scopeId = hashId(`${vineFileCtx.fileId}:${fnName}`)
   const templateStringQuasiNode = templateStringNode?.quasi.quasis[0]
   const templateSource = templateStringQuasiNode?.value.raw ?? ''
@@ -1371,10 +1314,12 @@ function buildVineCompFnCtx(
       }}`
     },
   }
-  const analyzeCtx: AnalyzeCtx = {
+  const analyzeCtx: InternalAnalyzeCtx = {
     vineCompilerHooks,
     vineFileCtx,
     vineCompFnCtx,
+    compFnCollection,
+    topLevelBindings,
   }
 
   // Divide the handling into two cases
@@ -1389,10 +1334,15 @@ export function analyzeVine(
   vineFileCtx: VineFileCtx,
   vineCompFnDecls: Node[],
 ): void {
+  const fileAstCollection = getOrCollectFileAst(vineFileCtx, vineCompFnDecls)
+
   // Analyze all import statements in this file
   // and make a userImportAlias for key methods in 'vue', like 'ref', 'reactive'
   // in order to create binding records
   analyzeFileImportStmts(vineFileCtx)
+
+  // Precompute top-level bindings once per file
+  const topLevelBindings = computeTopLevelBindings(vineFileCtx, fileAstCollection)
 
   // Analyze all Vine component function in this file
   vineCompFnDecls.forEach(
@@ -1404,13 +1354,19 @@ export function analyzeVine(
       //       - `const xxx = function(...) {...}`
       //       - `const xxx = (...) => {...}`:
       //       the AST node is the the function expression
-      const pickedInfos = getFunctionPickedInfos(vineFnCompDecl)
+      const pickedInfos = fileAstCollection.fnDeclInfos.get(vineFnCompDecl)
+        ?? getFunctionPickedInfos(vineFnCompDecl)
       pickedInfos.forEach((vineFnInfo) => {
+        const compFnCollection = vineFnInfo.fnItselfNode
+          ? fileAstCollection.compFnCollections.get(vineFnInfo.fnItselfNode)
+          : undefined
         vineFileCtx.vineCompFns.push(
           buildVineCompFnCtx(
             vineCompilerHooks,
             vineFileCtx,
             vineFnInfo,
+            compFnCollection,
+            topLevelBindings,
           ),
         )
       })
@@ -1471,24 +1427,8 @@ export function analyzeVine(
     }
   }
 
-  // Analyze customElements.define() calls across the entire file
-  // to build tag-name -> component-name mappings for template type checking.
-  // These calls can be at the file top level or inside any function body.
-  _breakableTraverse(vineFileCtx.root, (node) => {
-    if (
-      node.type === 'CallExpression'
-      && node.callee.type === 'MemberExpression'
-      && isIdentifier(node.callee.object)
-      && node.callee.object.name === 'customElements'
-      && isIdentifier(node.callee.property)
-      && node.callee.property.name === 'define'
-      && node.arguments.length >= 2
-      && isStringLiteral(node.arguments[0])
-      && isIdentifier(node.arguments[1])
-    ) {
-      const tagName = node.arguments[0].value
-      const componentFnName = node.arguments[1].name
-      vineFileCtx.customElementRegistrations.set(tagName, componentFnName)
-    }
-  })
+  // Populate customElements.define() calls collected during the single AST pass
+  for (const { tagName, componentFnName } of fileAstCollection.customElementRegistrations) {
+    vineFileCtx.customElementRegistrations.set(tagName, componentFnName)
+  }
 }

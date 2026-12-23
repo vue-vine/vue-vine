@@ -8,6 +8,7 @@ import type { VineCompFnCtx, VineCompilerHooks, VineFileCtx } from '../types'
 import { isReturnStatement } from '@babel/types'
 import { extractIdentifiers, isFunctionType, isInDestructureAssignment, isReferencedIdentifier, isStaticProperty, TS_NODE_TYPES, unwrapTSNode, walkFunctionParams } from '@vue/compiler-dom'
 import { walk } from 'estree-walker'
+import { getCompFnAstCollection } from '../ast-collect'
 import { fineAllExplicitExports, isCallOf, isStatementContainsVineMacroCall } from '../babel-helpers/ast'
 import {
   CREATE_PROPS_REST_PROXY_HELPER,
@@ -160,13 +161,17 @@ export function removeStatementsContainsMacro(
   transformCtx: TransformContext,
   fnTransformCtx: SingleFnCompTransformCtx,
 ): void {
-  const { vineCompFnBody } = fnTransformCtx
+  const { vineCompFnBody, vineCompFnCtx } = fnTransformCtx
   const ms = transformCtx.vineFileCtx.fileMagicCode
+  const macroCallStmts = getCompFnAstCollection(
+    transformCtx.vineFileCtx,
+    vineCompFnCtx.fnItselfNode,
+  )?.macroCallStmts
 
   // Remove all statements that contain macro calls
   vineCompFnBody.body.forEach((stmt) => {
     if (
-      isStatementContainsVineMacroCall(stmt)
+      (macroCallStmts ? macroCallStmts.has(stmt) : isStatementContainsVineMacroCall(stmt))
       || isReturnStatement(stmt)
     ) {
       removeRange(ms, stmt.start!, stmt.end!)

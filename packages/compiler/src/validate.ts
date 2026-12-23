@@ -7,15 +7,13 @@ import type {
   ObjectPattern,
   RestElement,
   SourceLocation,
-  TraversalAncestors,
   TSMethodSignature,
   TSPropertySignature,
   TSTypeAnnotation,
   TSTypeLiteral,
-  VariableDeclaration,
-  VariableDeclarator,
 } from '@babel/types'
-import type { CountingMacros, MacroAssertCtx, VINE_MACRO_NAMES, VineCompilerHooks, VineFileCtx, VineFnPickedInfo, VineValidatorCtx } from './types'
+import type { BaseCountingMacroName, MacroCallRecord, VineCompFnAstCollection, VineFileAstCollection } from './ast-collect'
+import type { MacroAssertCtx, VINE_MACRO_NAMES, VineCompilerHooks, VineFileCtx, VineFnPickedInfo, VineValidatorCtx } from './types'
 import process from 'node:process'
 import {
   isArrayExpression,
@@ -33,35 +31,37 @@ import {
   isTSPropertySignature,
   isTSTypeAnnotation,
   isTSTypeLiteral,
-  isVariableDeclaration,
-  isVariableDeclarator,
-  traverse,
 } from '@babel/types'
+import { getOrCollectFileAst } from './ast-collect'
 import {
   getFunctionParams,
   getFunctionPickedInfos,
   getVineMacroCalleeName,
-  isDescendant,
   isTagTemplateStringContainsInterpolation,
-  isVineMacroCallExpression,
-  isVineModel,
-  isVineProp,
-  isVineTaggedTemplateString,
 } from './babel-helpers/ast'
 import {
   CAN_BE_CALLED_MULTI_TIMES_MACROS,
   SUPPORTED_CSS_LANGS,
 } from './constants'
 import { vineErr, vineWarn } from './diagnostics'
-import { _breakableTraverse } from './utils'
 import { colorful } from './utils/color-string'
+
+interface InternalVineValidatorCtx extends VineValidatorCtx {
+  fileAstCollection: VineFileAstCollection
+  compFnCollection?: VineCompFnAstCollection
+}
+
+interface InternalMacroAssertCtx extends MacroAssertCtx {
+  fileAstCollection: VineFileAstCollection
+  compFnCollection?: VineCompFnAstCollection
+}
 
 interface VineModelValidateCtx {
   hasDefaultModel: boolean
 }
 
 type VineValidator = (
-  context: VineValidatorCtx,
+  context: InternalVineValidatorCtx,
   fromNode: Node,
 ) => boolean
 
@@ -98,30 +98,22 @@ function vitestLogMacroAssert(macroName: string, isPass: boolean) {
  * Vine macro calls must be inside a valid Vine component function
  */
 function validateNoOutsideMacroCalls(
-  { vineCompilerHooks, vineFileCtx, vineCompFns }: VineValidatorCtx,
-  root: Node,
+  { vineCompilerHooks, vineFileCtx, fileAstCollection }: InternalVineValidatorCtx,
+  _root: Node,
 ) {
-  let isMacroInsideVineCompFn = true
-  traverse(root, (node) => {
-    if (!isVineMacroCallExpression(node)) {
-      return
-    }
-    isMacroInsideVineCompFn = vineCompFns.some(
-      vineCompFn => isDescendant(vineCompFn, node),
+  const { outsideMacroCalls } = fileAstCollection
+  for (const node of outsideMacroCalls) {
+    vineCompilerHooks.onError(
+      vineErr(
+        { vineFileCtx },
+        {
+          msg: 'Vine macro calls must be inside Vue Vine component function!',
+          location: node.loc,
+        },
+      ),
     )
-    if (!isMacroInsideVineCompFn) {
-      vineCompilerHooks.onError(
-        vineErr(
-          { vineFileCtx },
-          {
-            msg: 'Vine macro calls must be inside Vue Vine component function!',
-            location: node.loc,
-          },
-        ),
-      )
-    }
-  })
-  return isMacroInsideVineCompFn
+  }
+  return outsideMacroCalls.length === 0
 }
 
 /**
@@ -130,15 +122,13 @@ function validateNoOutsideMacroCalls(
  * and it can't contain any interpolation
  */
 function validateVineTemplateStringUsage(
-  { vineCompilerHooks, vineFileCtx }: VineValidatorCtx,
-  vineCompFn: Node,
+  { vineCompilerHooks, vineFileCtx, compFnCollection }: InternalVineValidatorCtx,
+  _vineCompFn: Node,
 ) {
   let isVineTemplateUsagePass = true
   let vineTemplateStrCount = 0
-  traverse(vineCompFn, (node) => {
-    if (!isVineTaggedTemplateString(node)) {
-      return
-    }
+  const vineTemplateStrings = compFnCollection?.vineTemplateStrings ?? []
+  for (const node of vineTemplateStrings) {
     vineTemplateStrCount += 1
     if (vineTemplateStrCount > 1) {
       vineCompilerHooks.onError(
@@ -164,20 +154,19 @@ function validateVineTemplateStringUsage(
       )
       isVineTemplateUsagePass = false
     }
-  })
+  }
   return isVineTemplateUsagePass
 }
 
 function assertMacroCallMustBeBare(
-  { vineCompilerHooks, vineFileCtx }: MacroAssertCtx,
+  { vineCompilerHooks, vineFileCtx }: InternalMacroAssertCtx,
   macroCallNode: CallExpression,
-  parent?: TraversalAncestors,
+  record?: MacroCallRecord,
 ) {
-  const isParentNotEmpty = parent && parent.length > 0
-  const isBareCall = Boolean(isParentNotEmpty && parent[parent.length - 1]!.node.type === 'ExpressionStatement')
-  const isInsideVarDecl = Boolean(isParentNotEmpty && parent!.some(ancestor => isVariableDeclaration(ancestor.node)))
+  const isBareCall = Boolean(record?.isBareCall)
+  const isInsideVarDecl = Boolean(record?.parentVarDecl)
 
-  const macroName = getVineMacroCalleeName(macroCallNode)
+  const macroName = record?.calleeName ?? getVineMacroCalleeName(macroCallNode)
   const errMsg = (
     isInsideVarDecl
       ? `\`${macroName}\` macro call is not allowed to be inside a variable declaration`
@@ -342,12 +331,11 @@ function assertMacroVariableDeclarationMustBeIdentifier(
   { vineCompilerHooks, vineFileCtx }: VineValidatorCtx,
   macroName: VINE_MACRO_NAMES,
   macroCallNode: CallExpression,
-  parent?: TraversalAncestors,
+  record?: MacroCallRecord,
   { isMustBeInsideVarDecl }: { isMustBeInsideVarDecl: boolean } = { isMustBeInsideVarDecl: false },
 ) {
-  const varDeclaratorThatMayBeInside = parent?.find(ancestor => isVariableDeclarator(ancestor.node))
-  if (varDeclaratorThatMayBeInside) {
-    const varDeclThatMayBeInsideNode = varDeclaratorThatMayBeInside.node as VariableDeclarator
+  const varDeclThatMayBeInsideNode = record?.parentVarDeclarator
+  if (varDeclThatMayBeInsideNode) {
     if (!isIdentifier(varDeclThatMayBeInsideNode.id)) {
       vineCompilerHooks.onError(
         vineErr(
@@ -385,11 +373,11 @@ function assertMacroVariableDeclarationMustBeIdentifier(
 function assertVineModelVariableDeclaration(
   { vineCompilerHooks, vineFileCtx }: VineValidatorCtx,
   macroCallNode: CallExpression,
-  parent?: TraversalAncestors,
+  record?: MacroCallRecord,
 ): boolean {
-  const varDeclaratorThatMayBeInside = parent?.find(ancestor => isVariableDeclarator(ancestor.node))
+  const varDeclNode = record?.parentVarDeclarator
 
-  if (!varDeclaratorThatMayBeInside) {
+  if (!varDeclNode) {
     vineCompilerHooks.onError(
       vineErr(
         { vineFileCtx },
@@ -402,7 +390,6 @@ function assertVineModelVariableDeclaration(
     return false
   }
 
-  const varDeclNode = varDeclaratorThatMayBeInside.node as VariableDeclarator
   const varDeclId = varDeclNode.id
 
   // Allow Identifier: `const value = vineModel()`
@@ -477,9 +464,9 @@ function assertVineModelVariableDeclaration(
 }
 
 function assertVineEmitsUsage(
-  validatorCtx: MacroAssertCtx,
+  validatorCtx: InternalMacroAssertCtx,
   macroCallNode: CallExpression,
-  parent?: TraversalAncestors,
+  record?: MacroCallRecord,
 ) {
   const { vineCompilerHooks, vineFileCtx } = validatorCtx
   let isVineEmitsUsageCorrect = true
@@ -544,7 +531,7 @@ function assertVineEmitsUsage(
       validatorCtx,
       'vineEmits',
       macroCallNode,
-      parent,
+      record,
     )
   ) {
     isVineEmitsUsageCorrect = false
@@ -659,9 +646,9 @@ function assertSlotPropertySignature(
 }
 
 function assertVineSlotsUsage(
-  validatorCtx: MacroAssertCtx,
+  validatorCtx: InternalMacroAssertCtx,
   macroCallNode: CallExpression,
-  parent?: TraversalAncestors,
+  record?: MacroCallRecord,
 ) {
   const { vineCompilerHooks, vineFileCtx } = validatorCtx
   let isVineSlotsUsageCorrect = true
@@ -732,7 +719,7 @@ function assertVineSlotsUsage(
       validatorCtx,
       'vineSlots',
       macroCallNode,
-      parent,
+      record,
     )
   ) {
     isVineSlotsUsageCorrect = false
@@ -794,7 +781,7 @@ function assertVineModelUsage(
   validatorCtx: VineValidatorCtx,
   modelCtx: VineModelValidateCtx,
   macroCallNode: CallExpression,
-  parent?: TraversalAncestors,
+  record?: MacroCallRecord,
 ) {
   const { vineCompilerHooks, vineFileCtx } = validatorCtx
   let isVineModelUsageCorrect = true
@@ -863,7 +850,7 @@ function assertVineModelUsage(
 
   // vineModel macro call must be inside a variable declaration
   // Supports both Identifier and ArrayPattern (for destructuring modifiers)
-  if (!assertVineModelVariableDeclaration(validatorCtx, macroCallNode, parent)) {
+  if (!assertVineModelVariableDeclaration(validatorCtx, macroCallNode, record)) {
     isVineModelUsageCorrect = false
   }
   else {
@@ -898,168 +885,107 @@ function assertVineModelUsage(
 }
 
 function validateMacrosUsage(
-  validatorCtx: VineValidatorCtx,
+  validatorCtx: InternalVineValidatorCtx,
   vineCompFn: Node,
 ) {
   type MacroAssert = (
-    context: MacroAssertCtx,
+    context: InternalMacroAssertCtx,
     macroCallNode: CallExpression,
-    parent?: TraversalAncestors,
+    record?: MacroCallRecord,
   ) => boolean
-  interface MacroDescriptor {
-    count: number
-    asserts: MacroAssert[]
-    checkMultiCall?: boolean
-    node?: CallExpression
-    parent?: TraversalAncestors
-  }
 
-  const { vineCompilerHooks, vineFileCtx } = validatorCtx
-  const macroCountMap: Partial<Record<CountingMacros, MacroDescriptor>> = {
-    vineStyle: {
-      count: 0,
-      asserts: [
-        assertVineStyleUsage,
-      ],
-    },
-    vineEmits: {
-      count: 0,
-      asserts: [
-        assertVineEmitsUsage,
-      ],
-    },
-    vineSlots: {
-      count: 0,
-      asserts: [
-        assertVineSlotsUsage,
-      ],
-    },
-    vineExpose: {
-      count: 0,
-      asserts: [
-        assertMacroCallMustBeBare,
-      ],
-    },
-    vineOptions: {
-      count: 0,
-      asserts: [
-        assertMacroCanOnlyHaveOneObjLiteralArg,
-        assertMacroCallMustBeBare,
-      ],
-    },
-    vineCustomElement: {
-      count: 0,
-      asserts: [
-        assertMacroCallMustBeBare,
-      ],
-    },
-    vineValidators: {
-      count: 0,
-      asserts: [
-        assertMacroCanOnlyHaveOneObjLiteralArg,
-        assertMacroCallMustBeBare,
-      ],
-    },
+  const { vineCompilerHooks, vineFileCtx, compFnCollection } = validatorCtx
+  const macroAssertsMap: Record<BaseCountingMacroName, MacroAssert[]> = {
+    vineStyle: [
+      assertVineStyleUsage,
+    ],
+    vineEmits: [
+      assertVineEmitsUsage,
+    ],
+    vineSlots: [
+      assertVineSlotsUsage,
+    ],
+    vineExpose: [
+      assertMacroCallMustBeBare,
+    ],
+    vineOptions: [
+      assertMacroCanOnlyHaveOneObjLiteralArg,
+      assertMacroCallMustBeBare,
+    ],
+    vineCustomElement: [
+      assertMacroCallMustBeBare,
+    ],
+    vineValidators: [
+      assertMacroCanOnlyHaveOneObjLiteralArg,
+      assertMacroCallMustBeBare,
+    ],
   }
 
   let isCountCorrect = true
+  const countingMacros = compFnCollection?.countingMacros
+  const macroNames = Object.keys(macroAssertsMap) as BaseCountingMacroName[]
 
-  traverse(vineCompFn, {
-    enter(node, parent) {
-      if (!isVineMacroCallExpression(node)) {
-        return
-      }
-      const macroCalleeName = getVineMacroCalleeName(node)
-      if (!macroCalleeName) {
-        return
-      }
-      const macroName = (
-        macroCalleeName.includes('.')
-          ? macroCalleeName.split('.')[0]
-          : macroCalleeName
-      ) as CountingMacros
-      if (macroCountMap[macroName]) {
-        macroCountMap[macroName].count += 1
-        macroCountMap[macroName].node = node
-        macroCountMap[macroName].parent = [...parent]
-      }
-    },
-  })
-
-  // Check if a macro is called only once,
-  const macroMoreThanOnce = Object
-    .entries(macroCountMap)
-    .filter(([macroName, it]) => {
-      if (CAN_BE_CALLED_MULTI_TIMES_MACROS.includes(macroName)) {
-        return false
-      }
-
-      return it.count > 1
-    })
-  if (macroMoreThanOnce.length > 0) {
-    macroMoreThanOnce.forEach(([macroName, it]) => {
+  // Check if a macro is called only once
+  for (const macroName of macroNames) {
+    if (CAN_BE_CALLED_MULTI_TIMES_MACROS.includes(macroName)) {
+      continue
+    }
+    const records = countingMacros?.[macroName]
+    if (records && records.length > 1) {
+      const lastRecord = records[records.length - 1]
       vineCompilerHooks.onError(
         vineErr(
           { vineFileCtx },
           {
             msg: `Multiple \`${macroName}\` calls are not allowed inside Vine component function`,
-            location: it.node?.loc,
+            location: lastRecord.node.loc,
           },
         ),
       )
-    })
-    isCountCorrect = false
+      isCountCorrect = false
+    }
   }
 
-  const isAssertsPass = Object.entries(macroCountMap)
-    .map(([macroName, it]) => it.asserts
-      .map((assert) => {
-        const isPass = it.node
-          ? assert({
-              ...validatorCtx,
-              fromVineCompFnNode: vineCompFn,
-            }, it.node, it.parent)
-          : true
-        vitestLogMacroAssert(macroName, isPass)
-        return isPass
-      })
-      .every(Boolean),
-    )
-    .every(Boolean)
+  let isAssertsPass = true
+  const assertCtx: InternalMacroAssertCtx = {
+    ...validatorCtx,
+    fromVineCompFnNode: vineCompFn,
+  }
+  for (const macroName of macroNames) {
+    const records = countingMacros?.[macroName]
+    const lastRecord = records && records.length > 0 ? records[records.length - 1] : undefined
+    const asserts = macroAssertsMap[macroName]
+    for (const assert of asserts) {
+      const isPass = lastRecord
+        ? assert(assertCtx, lastRecord.node, lastRecord)
+        : true
+      vitestLogMacroAssert(macroName, isPass)
+      if (!isPass) {
+        isAssertsPass = false
+      }
+    }
+  }
 
   return isCountCorrect && isAssertsPass
 }
 
 function validateVineModel(
-  validatorCtx: VineValidatorCtx,
-  vineCompFn: Node,
+  validatorCtx: InternalVineValidatorCtx,
+  _vineCompFn: Node,
 ) {
-  // Find all `vineModel` macro calls
-  const vineModelMacroCalls: Array<{
-    macroCall: CallExpression
-    parent: TraversalAncestors
-  }> = []
-
-  _breakableTraverse(vineCompFn, (node, parent) => {
-    if (isVineModel(node)) {
-      vineModelMacroCalls.push({
-        macroCall: node,
-        parent: [...parent],
-      })
-    }
-  })
+  const vineModelMacroCalls = validatorCtx.compFnCollection?.vineModelCalls ?? []
 
   let isVineModelUsageCorrect = true
   const modelCtx: VineModelValidateCtx = {
     hasDefaultModel: false,
   }
-  for (const { macroCall, parent } of vineModelMacroCalls) {
+  for (const record of vineModelMacroCalls) {
     // Assert every `vineModel` macro call
     if (!assertVineModelUsage(
       validatorCtx,
       modelCtx,
-      macroCall,
-      parent,
+      record.node,
+      record,
     )) {
       isVineModelUsageCorrect = false
     }
@@ -1069,7 +995,7 @@ function validateVineModel(
 }
 
 function validatePropsForSingelFC(
-  { vineCompilerHooks, vineFileCtx }: VineValidatorCtx,
+  { vineCompilerHooks, vineFileCtx, fileAstCollection }: InternalVineValidatorCtx,
   {
     fnDeclNode: vineCompFnDecl,
     fnItselfNode,
@@ -1077,112 +1003,105 @@ function validatePropsForSingelFC(
 ) {
   const vineCompFnParams = fnItselfNode ? getFunctionParams(fnItselfNode) : []
   const vineCompFnParamsLength = vineCompFnParams.length
+  const vinePropCalls = (fnItselfNode ? fileAstCollection.compFnCollections.get(fnItselfNode)?.vinePropCalls : undefined) ?? []
 
   const isCheckVinePropMacroCallPass = () => {
     // Check vineProp macro call,
     // if doesn't call in `vineProp.default` or `vineProp.validator`,
     // a type parameter must be provided
     let isVinePropCheckPass = true
-    traverse(vineCompFnDecl, {
-      enter(node, parent) {
-        if (!isVineProp(node)) {
-          return
-        }
-        const macroCalleeName = getVineMacroCalleeName(node)
-        if (!macroCalleeName) {
-          return
-        }
-        if (macroCalleeName !== 'vineProp.withDefault') {
-          const typeParamsLength = node.typeArguments?.params.length
-          if (typeParamsLength !== 1) {
-            vineCompilerHooks.onError(
-              vineErr(
-                { vineFileCtx },
-                {
-                  msg: `\`${macroCalleeName}\` macro call ${
-                    (typeParamsLength && typeParamsLength > 1)
-                      ? 'can only'
-                      : 'must'
-                  } have a type parameter to specify the prop\'s type`,
-                  location: node.loc,
-                },
-              ),
-            )
-            isVinePropCheckPass = false
-          }
-        }
-        else if (!node.arguments.length) {
-          isVinePropCheckPass = false
-          // `vineProp.withDefault` macro call must have at least 1 argument
+    for (const record of vinePropCalls) {
+      const { node, calleeName: macroCalleeName, parentVarDecl, parentVarDeclarator } = record
+      if (!macroCalleeName) {
+        continue
+      }
+      if (macroCalleeName !== 'vineProp.withDefault') {
+        const typeParamsLength = node.typeArguments?.params.length
+        if (typeParamsLength !== 1) {
           vineCompilerHooks.onError(
             vineErr(
               { vineFileCtx },
               {
-                msg: `\`${macroCalleeName}\` macro call must have at least 1 argument`,
+                msg: `\`${macroCalleeName}\` macro call ${
+                  (typeParamsLength && typeParamsLength > 1)
+                    ? 'can only'
+                    : 'must'
+                } have a type parameter to specify the prop\'s type`,
                 location: node.loc,
               },
             ),
           )
-        }
-        else if (node.arguments.length > 2) {
           isVinePropCheckPass = false
-          // `vineProp.withDefault` macro call can only have at most 2 arguments
-          vineCompilerHooks.onError(
-            vineErr(
-              { vineFileCtx },
-              {
-                msg: `\`${macroCalleeName}\` macro call can only have at most 2 arguments`,
-                location: node.loc,
-              },
-            ),
-          )
         }
+      }
+      else if (!node.arguments.length) {
+        isVinePropCheckPass = false
+        // `vineProp.withDefault` macro call must have at least 1 argument
+        vineCompilerHooks.onError(
+          vineErr(
+            { vineFileCtx },
+            {
+              msg: `\`${macroCalleeName}\` macro call must have at least 1 argument`,
+              location: node.loc,
+            },
+          ),
+        )
+      }
+      else if (node.arguments.length > 2) {
+        isVinePropCheckPass = false
+        // `vineProp.withDefault` macro call can only have at most 2 arguments
+        vineCompilerHooks.onError(
+          vineErr(
+            { vineFileCtx },
+            {
+              msg: `\`${macroCalleeName}\` macro call can only have at most 2 arguments`,
+              location: node.loc,
+            },
+          ),
+        )
+      }
 
-        const parentVarDecl = parent.find(ancestor => isVariableDeclaration(ancestor.node))
-        const parentVarDeclarator = parent.find(ancestor => isVariableDeclarator(ancestor.node))
-        if (!parentVarDecl || !parentVarDeclarator) {
+      if (!parentVarDecl || !parentVarDeclarator) {
+        isVinePropCheckPass = false
+        vineCompilerHooks.onError(
+          vineErr(
+            { vineFileCtx },
+            {
+              msg: '`vineProp` macro call must be inside a `const` variable declaration',
+              location: node.loc,
+            },
+          ),
+        )
+      }
+      else {
+        const isConst = parentVarDecl.kind === 'const'
+        if (!isConst) {
           isVinePropCheckPass = false
           vineCompilerHooks.onError(
             vineErr(
               { vineFileCtx },
               {
-                msg: '`vineProp` macro call must be inside a `const` variable declaration',
-                location: node.loc,
+                msg: '`vineProp` macro call must be inside a `const` declaration',
+                location: parentVarDecl.loc,
               },
             ),
           )
         }
-        else {
-          const isConst = (parentVarDecl.node as VariableDeclaration).kind === 'const'
-          if (!isConst) {
-            isVinePropCheckPass = false
-            vineCompilerHooks.onError(
-              vineErr(
-                { vineFileCtx },
-                {
-                  msg: '`vineProp` macro call must be inside a `const` declaration',
-                  location: parentVarDecl.node.loc,
-                },
-              ),
-            )
-          }
-          const varDeclarator = parentVarDeclarator.node as VariableDeclarator
-          // the variable declarator must be an identifier, destructure pattern is not allowed
-          if (!isIdentifier(varDeclarator.id)) {
-            isVinePropCheckPass = false
-            vineCompilerHooks.onError(
-              vineErr(
-                { vineFileCtx },
-                {
-                  msg: 'the declaration of `vineProp` macro call must be an identifier',
-                  location: varDeclarator.id.loc,
-                },
-              ),
-            )
-          }
+        // the variable declarator must be an identifier, destructure pattern is not allowed
+        if (!isIdentifier(parentVarDeclarator.id)) {
+          isVinePropCheckPass = false
+          vineCompilerHooks.onError(
+            vineErr(
+              { vineFileCtx },
+              {
+                msg: 'the declaration of `vineProp` macro call must be an identifier',
+                location: parentVarDeclarator.id.loc,
+              },
+            ),
+          )
         }
-      },
-    })
+      }
+    }
     return isVinePropCheckPass
   }
 
@@ -1288,23 +1207,18 @@ function validatePropsForSingelFC(
 
     // Still check if there're maybe some invalid `vineProp` macro call
     // that should be reported, we don't allow two defintion styles to be used together
-    _breakableTraverse(
-      vineCompFnDecl,
-      (node) => {
-        if (isVineProp(node)) {
-          vineCompilerHooks.onError(
-            vineErr(
-              { vineFileCtx },
-              {
-                msg: '`vineProp` macro calls is not allowed when props with props formal parameter defined',
-                location: node.loc,
-              },
-            ),
-          )
-          isCheckFormalParamsPropPass = false
-        }
-      },
-    )
+    for (const { node } of vinePropCalls) {
+      vineCompilerHooks.onError(
+        vineErr(
+          { vineFileCtx },
+          {
+            msg: '`vineProp` macro calls is not allowed when props with props formal parameter defined',
+            location: node.loc,
+          },
+        ),
+      )
+      isCheckFormalParamsPropPass = false
+    }
 
     return isCheckFormalParamsPropPass
   }
@@ -1321,10 +1235,11 @@ function validatePropsForSingelFC(
 }
 
 function validateVineFunctionCompProps(
-  validatorCtx: VineValidatorCtx,
+  validatorCtx: InternalVineValidatorCtx,
   vineCompFnDecl: Node,
 ) {
-  const vineFnInfos = getFunctionPickedInfos(vineCompFnDecl)
+  const vineFnInfos = validatorCtx.fileAstCollection.fnDeclInfos.get(vineCompFnDecl)
+    ?? getFunctionPickedInfos(vineCompFnDecl)
   const results = vineFnInfos.map(
     vineFnInfo => validatePropsForSingelFC(
       validatorCtx,
@@ -1353,21 +1268,27 @@ function createVineValidator(
   vineCompilerHooks: VineCompilerHooks,
   vineFileCtx: VineFileCtx,
   vineCompFns: Node[],
+  fileAstCollection: VineFileAstCollection,
 ) {
   return (
     validates: VineValidator[],
     fromNode: Node,
+    compFnCollection?: VineCompFnAstCollection,
   ) => {
-    return validates.map(
-      validateFn => validateFn(
-        {
-          vineCompilerHooks,
-          vineFileCtx,
-          vineCompFns,
-        },
-        fromNode,
-      ),
-    ).filter(Boolean).length < validates.length
+    const ctx: InternalVineValidatorCtx = {
+      vineCompilerHooks,
+      vineFileCtx,
+      vineCompFns,
+      fileAstCollection,
+      compFnCollection,
+    }
+    let hasErr = false
+    for (const validateFn of validates) {
+      if (!validateFn(ctx, fromNode)) {
+        hasErr = true
+      }
+    }
+    return hasErr
   }
 }
 
@@ -1376,7 +1297,8 @@ export function validateVine(
   vineFileCtx: VineFileCtx,
   vineCompFnDecls: Node[],
 ): boolean {
-  const findValidateError = createVineValidator(compilerHooks, vineFileCtx, vineCompFnDecls)
+  const fileAstCollection = getOrCollectFileAst(vineFileCtx, vineCompFnDecls)
+  const findValidateError = createVineValidator(compilerHooks, vineFileCtx, vineCompFnDecls, fileAstCollection)
   if (findValidateError(validatesFromRoot, vineFileCtx.root)) {
     return false
   }
@@ -1385,16 +1307,20 @@ export function validateVine(
   // without quiting this function too early
   let hasErrInVineCompFns = false
   for (const vineCompFnDecl of vineCompFnDecls) {
-    const vineFnInfos = getFunctionPickedInfos(vineCompFnDecl)
+    const vineFnInfos = fileAstCollection.fnDeclInfos.get(vineCompFnDecl)
+      ?? getFunctionPickedInfos(vineCompFnDecl)
     vineFnInfos.forEach(({ fnDeclNode, fnItselfNode }) => {
-      const hasErrInDecl = findValidateError(validatesFromVineFnDecl, fnDeclNode)
+      const compFnCollection = fnItselfNode
+        ? fileAstCollection.compFnCollections.get(fnItselfNode)
+        : undefined
+      const hasErrInDecl = findValidateError(validatesFromVineFnDecl, fnDeclNode, compFnCollection)
       if (hasErrInDecl) {
         hasErrInVineCompFns = true
       }
       if (!fnItselfNode) {
         return
       }
-      const hasErrInFnItself = findValidateError(validatesFromVineFnItself, fnItselfNode)
+      const hasErrInFnItself = findValidateError(validatesFromVineFnItself, fnItselfNode, compFnCollection)
       if (hasErrInFnItself) {
         hasErrInVineCompFns = true
       }
