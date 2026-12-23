@@ -23,6 +23,7 @@ export {
   vlsInfoLog,
 } from './shared'
 export type {
+  VineCodeInformation,
   VueVineVirtualCode,
 } from './shared'
 
@@ -59,9 +60,9 @@ export function createVueVineLanguagePlugin(
           : uriOrFileName // Must be a posix path
       )
       if (
-        moduleId.endsWith('.vine.ts')
+        (moduleId.endsWith('.vine.ts') || moduleId.endsWith('.vine'))
         && !moduleId.includes('volar_virtual_code')
-        && langaugeId === 'typescript'
+        && (langaugeId === 'typescript' || langaugeId === 'vine')
       ) {
         if (vineActiveModuleId !== moduleId) {
           vineActiveModuleId = moduleId

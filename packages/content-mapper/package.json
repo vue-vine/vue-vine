@@ -1,0 +1,71 @@
+{
+  "name": "@vue-vine/content-mapper",
+  "type": "module",
+  "version": "1.8.0-beta.0",
+  "description": "TypeScript 7.1+ Content Mapper for Vue Vine (.vine)",
+  "author": "ShenQingchuan",
+  "license": "MIT",
+  "homepage": "https://github.com/vue-vine/vue-vine#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vue-vine/vue-vine.git",
+    "directory": "packages/content-mapper"
+  },
+  "bugs": {
+    "url": "https://github.com/vue-vine/vue-vine/issues"
+  },
+  "sideEffects": [
+    "./dist/server.js"
+  ],
+  "exports": {
+    ".": {
+      "vine": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./server": {
+      "vine": "./src/server.ts",
+      "types": "./dist/server.d.ts",
+      "default": "./dist/server.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "typescript": {
+    "contentMapper": {
+      "exec": [
+        "node",
+        "dist/server.js"
+      ],
+      "extensions": [
+        ".vine"
+      ],
+      "compilerOptions": [],
+      "dynamicConfig": false
+    }
+  },
+  "files": [
+    "README.md",
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "test": "vitest",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@typescript/typescript6": "^6.0.2",
+    "@vue-vine/language-service": "workspace:*",
+    "@vue/language-core": "catalog:vue-libs",
+    "ts-content-mapper": "^0.1.1"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:types",
+    "ts7": "npm:typescript@^7.1.2",
+    "vue": "catalog:vue-libs",
+    "vue-vine": "workspace:*"
+  }
+}

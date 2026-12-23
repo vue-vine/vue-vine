@@ -1,0 +1,10 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Vue Vine",
+  "scopeName": "source.vine",
+  "patterns": [
+    {
+      "include": "source.ts"
+    }
+  ]
+}

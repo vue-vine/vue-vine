@@ -25,8 +25,12 @@ import { parseQuery } from './parse-query'
 
 type TsMorphCache = ReturnType<Required<VineCompilerHooks>['getTsMorph']>
 
-const isTsFileRegex = /\.[cm]?tsx?$/
-const RE_VINE_TS = /\.vine\.ts$/
+const isTsFileRegex = /(?:\.[cm]?tsx?|\.vine)$/
+const RE_VINE_TS = /\.vine(?:\.ts)?$/
+
+function isVineFile(filePath: string): boolean {
+  return RE_VINE_TS.test(filePath)
+}
 
 function createVinePlugin(options: VineCompilerOptions = {}): PluginOption {
   const compilerCtx = createCompilerCtx({
@@ -188,7 +192,13 @@ function createVinePlugin(options: VineCompilerOptions = {}): PluginOption {
     async load(id) {
       const { filePath, query } = parseQuery(id)
       if (query.type === QUERY_TYPE_STYLE && query.scopeId) {
-        const fullFileId = `${filePath}.vine.ts`
+        const fullFileId = compilerCtx.fileCtxMap.has(`${filePath}.vine.ts`)
+          ? `${filePath}.vine.ts`
+          : compilerCtx.fileCtxMap.has(`${filePath}.vine`)
+            ? `${filePath}.vine`
+            : compilerCtx.fileCtxMap.has(filePath)
+              ? filePath
+              : `${filePath}.vine.ts`
         const styleSource = compilerCtx.fileCtxMap
           .get(fullFileId)
           ?.styleDefine
@@ -198,7 +208,7 @@ function createVinePlugin(options: VineCompilerOptions = {}): PluginOption {
         const compiledStyle = await runCompileStyle(
           styleSource,
           query,
-          `${filePath}.vine.ts`,
+          fullFileId,
         )
         return compiledStyle
       }
@@ -221,7 +231,7 @@ function createVinePlugin(options: VineCompilerOptions = {}): PluginOption {
       const ssr = opt?.ssr === true
       const { filePath, query } = parseQuery(fileId)
       if (
-        !filePath.endsWith('.vine.ts')
+        !isVineFile(filePath)
         || query.type === QUERY_TYPE_STYLE
       ) {
         return
