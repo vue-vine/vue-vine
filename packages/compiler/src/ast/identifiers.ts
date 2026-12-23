@@ -219,9 +219,31 @@ export function walkFunctionParams(
   }
 }
 
+function walkBlockDeclarations(
+  stmts: Node[],
+  onIdent: (id: Identifier) => void,
+): void {
+  for (const stmt of stmts) {
+    if (stmt.type === 'VariableDeclaration') {
+      for (const decl of stmt.declarations) {
+        for (const id of extractIdentifiers(decl.id)) {
+          onIdent(id)
+        }
+      }
+    }
+    else if (
+      (stmt.type === 'FunctionDeclaration' || stmt.type === 'ClassDeclaration')
+      && stmt.id
+    ) {
+      onIdent(stmt.id)
+    }
+  }
+}
+
 /**
  * ESTree-native `walkIdentifiers` for checking referenced identifiers in an expression or block,
- * skipping locally-declared identifiers (function params, nested variables, catch params) and TS types.
+ * skipping locally-declared identifiers (function params, block-scoped variables/functions/classes,
+ * loop variables, catch params) and TS types.
  */
 export function walkIdentifiers(
   root: Node,
@@ -229,6 +251,7 @@ export function walkIdentifiers(
 ): void {
   const parentStack: Node[] = []
   const knownIds: Record<string, number> = Object.create(null)
+  const blockScopeStack: Identifier[][] = []
 
   function markKnown(id: Identifier, delta: number) {
     knownIds[id.name] = (knownIds[id.name] || 0) + delta
@@ -254,12 +277,33 @@ export function walkIdentifiers(
         }
       }
       else if (isFunctionNode(node)) {
+        if (node.type === 'FunctionExpression' && node.id) {
+          markKnown(node.id, 1)
+        }
         walkFunctionParams(node, id => markKnown(id, 1))
       }
-      else if (node.type === 'VariableDeclarator') {
-        for (const id of extractIdentifiers(node.id)) {
+      else if (node.type === 'BlockStatement' || node.type === 'Program') {
+        const scopeIds: Identifier[] = []
+        walkBlockDeclarations(node.body, (id) => {
           markKnown(id, 1)
+          scopeIds.push(id)
+        })
+        blockScopeStack.push(scopeIds)
+      }
+      else if (
+        node.type === 'ForStatement'
+        || node.type === 'ForInStatement'
+        || node.type === 'ForOfStatement'
+      ) {
+        const decl = node.type === 'ForStatement' ? node.init : node.left
+        const scopeIds: Identifier[] = []
+        if (decl && decl.type === 'VariableDeclaration') {
+          walkBlockDeclarations([decl], (id) => {
+            markKnown(id, 1)
+            scopeIds.push(id)
+          })
         }
+        blockScopeStack.push(scopeIds)
       }
       else if (node.type === 'CatchClause' && node.param) {
         for (const id of extractIdentifiers(node.param)) {
@@ -272,11 +316,23 @@ export function walkIdentifiers(
         parentStack.pop()
       }
       if (isFunctionNode(node)) {
+        if (node.type === 'FunctionExpression' && node.id) {
+          markKnown(node.id, -1)
+        }
         walkFunctionParams(node, id => markKnown(id, -1))
       }
-      else if (node.type === 'VariableDeclarator') {
-        for (const id of extractIdentifiers(node.id)) {
-          markKnown(id, -1)
+      else if (
+        node.type === 'BlockStatement'
+        || node.type === 'Program'
+        || node.type === 'ForStatement'
+        || node.type === 'ForInStatement'
+        || node.type === 'ForOfStatement'
+      ) {
+        const scopeIds = blockScopeStack.pop()
+        if (scopeIds) {
+          for (const id of scopeIds) {
+            markKnown(id, -1)
+          }
         }
       }
       else if (node.type === 'CatchClause' && node.param) {

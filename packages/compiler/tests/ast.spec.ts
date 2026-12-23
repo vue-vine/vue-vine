@@ -13,6 +13,7 @@ import {
   isDescendant,
   isVineMacroOf,
   parseVineSource,
+  walkIdentifiers,
 } from '../src/ast'
 
 function parseForTest(content: string) {
@@ -121,5 +122,35 @@ describe('vine ast operations and search helpers', () => {
     const comments = getLeadingBlockComments(root.comments, code, varDecl.start)
     expect(comments).toHaveLength(1)
     expect(comments[0].value).toBe('* Prop doc ')
+  })
+
+  it('walkIdentifiers tracks block-scoped declarations and ESTree Property forms', () => {
+    const collectRefs = (exprCode: string) => {
+      const root = parseForTest(`(${exprCode})`)
+      const expr = (root.program.body[0] as { expression: any }).expression
+      const refs: string[] = []
+      walkIdentifiers(expr, id => refs.push(id.name))
+      return refs
+    }
+
+    // Block-local variable shadowing a hoisted binding
+    expect(collectRefs(`(v: string) => { const count = v.length; return count > 0 }`)).toEqual([])
+
+    // Block-local FunctionDeclaration & ClassDeclaration + un-shadowing after inner block
+    expect(collectRefs(`() => {
+      {
+        const count = helper()
+        function helper() { return new Box() }
+        class Box {}
+        void count
+      }
+      return count + outer
+    }`)).toEqual(['count', 'outer'])
+
+    // ESTree Property shorthand, non-shorthand, computed, method, and destructuring
+    expect(collectRefs(`() => {
+      const { a: local } = source
+      return { foo, bar: baz, [key]: val, method() { return local + ext } }
+    }`)).toEqual(['source', 'foo', 'baz', 'key', 'val', 'ext'])
   })
 })

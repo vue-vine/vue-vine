@@ -286,24 +286,24 @@ export function getOrCollectFileAst(
       }
     }
 
-    // Recurse into children using pre-filtered Babel VISITOR_KEYS
+    // Recurse into children using pre-filtered Oxc visitorKeys
     const keys = FILTERED_VISITOR_KEYS[type]
     if (keys) {
       for (let i = 0; i < keys.length; i++) {
-        const child = (node as any)[keys[i]]
+        const child = (node as unknown as Record<string, unknown>)[keys[i]]
         if (!child) {
           continue
         }
         if (Array.isArray(child)) {
           for (let j = 0; j < child.length; j++) {
             const item = child[j]
-            if (item && item.type !== undefined) {
-              walk(item, node)
+            if (item && typeof item === 'object' && typeof (item as Node).type === 'string') {
+              walk(item as Node, node)
             }
           }
         }
-        else if (child.type !== undefined) {
-          walk(child, node)
+        else if (typeof child === 'object' && typeof (child as Node).type === 'string') {
+          walk(child as Node, node)
         }
       }
     }
