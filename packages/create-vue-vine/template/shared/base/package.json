@@ -4,10 +4,10 @@
   "private": true,
   "description": "A vue-vine app created with create-vue-vine",
   "dependencies": {
-    "vue": "^3.6.0-rc.13"
+    "vue": "^3.6.0-rc.20"
   },
   "devDependencies": {
-    "@types/node": "^26.6.5",
-    "vue-vine": "^1.8.0-beta.0"
+    "@types/node": "^26.6.2",
+    "vue-vine": "^2.0.0-beta.1"
   }
 }

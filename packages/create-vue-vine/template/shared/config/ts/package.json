@@ -3,7 +3,8 @@
     "type-check": "tsc --noEmit --runExternalCode"
   },
   "devDependencies": {
-    "@vue-vine/content-mapper": "^1.8.0-beta.0",
-    "typescript": "^7.1.2"
+    "@vue-vine/content-mapper": "^2.0.0-beta.1",
+    "typescript": "^7.1.2",
+    "vue-vine-tsc": "^2.0.0-beta.1"
   }
 }
