@@ -1,30 +1,21 @@
 import type { ParseResult } from '@babel/parser'
 import type {
-  CallExpression,
   ExportNamedDeclaration,
   File,
-  Identifier,
   ImportDeclaration,
   Node,
   ReturnStatement,
   TaggedTemplateExpression,
-  TSPropertySignature,
-  TSType,
-  VariableDeclarator,
 } from '@babel/types'
 import type {
   BabelFunctionNodeTypes,
   BabelFunctionParams,
-  Nil,
-  VINE_MACRO_NAMES,
   VineBabelRoot,
   VineFnPickedInfo,
-  VinePropMacroInfo,
 } from '../types'
 import {
   isArrowFunctionExpression,
   isBlockStatement,
-  isCallExpression,
   isExportDefaultDeclaration,
   isExportNamedDeclaration,
   isFunctionDeclaration,
@@ -34,18 +25,13 @@ import {
   isMemberExpression,
   isNode,
   isReturnStatement,
-  isStringLiteral,
   isTaggedTemplateExpression,
   isVariableDeclaration,
-  isVariableDeclarator,
   traverse,
 } from '@babel/types'
-import { TS_NODE_TYPES } from '@vue/compiler-dom'
-import {
-  VINE_MACROS,
-  VUE_REACTIVITY_APIS,
-} from '../constants'
-import { _breakableTraverse, exitTraverse } from '../utils'
+
+export * from './macros'
+export * from './ts-type'
 
 export function isVineCompFnDecl(target: Node): boolean {
   if (
@@ -165,102 +151,6 @@ function checkFunctionReturnsVineTemplate(fn: BabelFunctionNodeTypes): boolean {
   return false
 }
 
-const VINE_MACROS_SET = new Set<string>(VINE_MACROS)
-
-function buildMemberPath(node: Node): string {
-  if (isIdentifier(node)) {
-    return node.name
-  }
-  if (isMemberExpression(node)) {
-    const objPath = buildMemberPath(node.object)
-    if (isIdentifier(node.property)) {
-      return `${objPath}.${node.property.name}`
-    }
-  }
-  return ''
-}
-
-export function isVineMacroCallExpression(node: Node): node is CallExpression {
-  if (isCallExpression(node)) {
-    const calleeName = getVineMacroCalleeName(node)
-    return VINE_MACROS_SET.has(calleeName)
-  }
-  return false
-}
-
-export function getVineMacroCalleeName(node: CallExpression): string {
-  const callee = node.callee
-  if (isIdentifier(callee)) {
-    return callee.name
-  }
-  if (isMemberExpression(callee)) {
-    return buildMemberPath(callee)
-  }
-  return ''
-}
-
-export function getVinePropCallTypeParams(node: CallExpression): TSType | undefined {
-  // We restricted the `vineProp` can only have 1 type parameter
-  return node.typeArguments?.params?.[0] as TSType | undefined
-}
-
-/**
- * Check if it belongs to a certain category of macro instead of directly checking callee name
- * @param name - The name of the macro or an array of macro names
- */
-export function isVineMacroOf(
-  name: VINE_MACRO_NAMES | Array<VINE_MACRO_NAMES>,
-) {
-  return (node: Node | Nil): node is CallExpression => {
-    if (!isCallExpression(node)) {
-      return false
-    }
-
-    const macroCalleeName = getVineMacroCalleeName(node) as VINE_MACRO_NAMES
-    return (
-      Array.isArray(name)
-        ? name.includes(macroCalleeName)
-        : macroCalleeName.includes(name)
-    )
-  }
-}
-
-type IsVineMacroOf = (node: Node | Nil) => node is CallExpression
-export const isVineProp: IsVineMacroOf = isVineMacroOf('vineProp')
-export const isVineSlots: IsVineMacroOf = isVineMacroOf('vineSlots')
-export const isVineEmits: IsVineMacroOf = isVineMacroOf('vineEmits')
-export const isVineModel: IsVineMacroOf = isVineMacroOf('vineModel')
-export const isVineStyle: IsVineMacroOf = isVineMacroOf([
-  'vineStyle',
-  'vineStyle.scoped',
-  'vineStyle.import',
-  'vineStyle.import.scoped',
-])
-export const isVineCustomElement: IsVineMacroOf = isVineMacroOf('vineCustomElement')
-export const isVineValidators: IsVineMacroOf = isVineMacroOf('vineValidators')
-export function isUseTemplateRefCall(node: Node): node is CallExpression {
-  return isCallOf(node, 'useTemplateRef')
-}
-
-export function isStatementContainsVineMacroCall(node: Node): boolean {
-  let result = false
-  _breakableTraverse(node, (descendant) => {
-    if (isVineMacroCallExpression(descendant)) {
-      result = true
-      throw exitTraverse
-    }
-  })
-  return result
-}
-
-export function isVueReactivityApiCallExpression(node: Node): boolean {
-  return (
-    isCallExpression(node)
-    && isIdentifier(node.callee)
-    && (VUE_REACTIVITY_APIS as any).includes(node.callee.name)
-  )
-}
-
 export function isTagTemplateStringContainsInterpolation(tagTmplNode: TaggedTemplateExpression): boolean {
   return tagTmplNode.quasi.expressions.length > 0
 }
@@ -365,163 +255,6 @@ export function getImportStatements(root: ParseResult<File>): ImportDeclaration[
     }
   }
   return importStmts
-}
-
-export function getTSTypeLiteralPropertySignatureName(tsTypeLit: TSPropertySignature): string {
-  return isIdentifier(tsTypeLit.key)
-    ? tsTypeLit.key.name
-    : isStringLiteral(tsTypeLit.key)
-      ? tsTypeLit.key.value
-      : ''
-}
-
-export function getAllVinePropMacroCall(fnItselfNode: BabelFunctionNodeTypes): VinePropMacroInfo[] {
-  const allVinePropMacroCalls: VinePropMacroInfo[] = [] // [macro Call, defined prop name]
-  traverse(fnItselfNode.body, {
-    enter(node, parent) {
-      if (!isVineMacroOf('vineProp')(node)) {
-        return
-      }
-
-      const statement = parent.find(ancestor => isVariableDeclaration(ancestor.node))
-      const propVarDeclarator = parent.find(ancestor => (
-        isVariableDeclarator(ancestor.node)
-        && isIdentifier(ancestor.node.id)
-      ))
-      if (!propVarDeclarator) {
-        return
-      }
-      const propVarIdentifier = (propVarDeclarator.node as VariableDeclarator).id as Identifier
-      allVinePropMacroCalls.push({
-        macroCall: node,
-        identifier: propVarIdentifier,
-        jsDocComments: statement
-          ?.node
-          .leadingComments
-          ?.filter(comment => comment.type === 'CommentBlock')
-          ?? [],
-      })
-    },
-  })
-
-  return allVinePropMacroCalls
-}
-
-export function unwrapTSNode(node: Node): Node {
-  if (TS_NODE_TYPES.includes(node.type)) {
-    return unwrapTSNode((node as any).expression)
-  }
-  else {
-    return node
-  }
-}
-
-export function isStaticNode(node: Node): boolean {
-  node = unwrapTSNode(node)
-
-  switch (node.type) {
-    case 'UnaryExpression': // void 0, !true
-      return isStaticNode(node.argument)
-
-    case 'LogicalExpression': // 1 > 2
-    case 'BinaryExpression': // 1 + 2
-      return isStaticNode(node.left) && isStaticNode(node.right)
-
-    case 'ConditionalExpression': {
-      // 1 ? 2 : 3
-      return (
-        isStaticNode(node.test)
-        && isStaticNode(node.consequent)
-        && isStaticNode(node.alternate)
-      )
-    }
-
-    case 'SequenceExpression': // (1, 2)
-    case 'TemplateLiteral': // `foo${1}`
-      return node.expressions.every(expr => isStaticNode(expr))
-
-    case 'ParenthesizedExpression': // (1)
-      return isStaticNode(node.expression)
-
-    case 'StringLiteral':
-    case 'NumericLiteral':
-    case 'BooleanLiteral':
-    case 'NullLiteral':
-    case 'BigIntLiteral':
-      return true
-  }
-  return false
-}
-
-export function isCallOf(
-  node: Node | null | undefined,
-  test: string | ((id: string) => boolean) | null | undefined,
-): node is CallExpression {
-  return !!(
-    node
-    && test
-    && node.type === 'CallExpression'
-    && node.callee.type === 'Identifier'
-    && (typeof test === 'string'
-      ? node.callee.name === test
-      : test(node.callee.name))
-  )
-}
-
-export function isLiteralNode(node: Node): boolean {
-  return node.type.endsWith('Literal')
-}
-
-export function canNeverBeRef(node: Node, userReactiveImport?: string): boolean {
-  if (isCallOf(node, userReactiveImport)) {
-    return true
-  }
-  switch (node.type) {
-    case 'UnaryExpression':
-    case 'BinaryExpression':
-    case 'ArrayExpression':
-    case 'ObjectExpression':
-    case 'FunctionExpression':
-    case 'ArrowFunctionExpression':
-    case 'UpdateExpression':
-    case 'ClassExpression':
-    case 'TaggedTemplateExpression':
-      return true
-    case 'SequenceExpression':
-      return canNeverBeRef(
-        node.expressions[node.expressions.length - 1],
-        userReactiveImport,
-      )
-    default:
-      if (isLiteralNode(node)) {
-        return true
-      }
-      return false
-  }
-}
-
-export function tryInferExpressionTSType(node: Node): string {
-  switch (node.type) {
-    case 'BooleanLiteral':
-      return 'boolean'
-    case 'NumericLiteral':
-      return 'number'
-    case 'BigIntLiteral':
-      return 'bigint'
-    case 'StringLiteral':
-      return 'string'
-    case 'NullLiteral':
-      return 'null'
-    case 'Identifier':
-      return (
-        node.name === 'undefined'
-          ? 'undefined'
-          : `typeof ${node.name}`
-      )
-
-    default:
-      return 'any' // Can't infer
-  }
 }
 
 export function findAllExportNamedDeclarations(root: ParseResult<File>): ExportNamedDeclaration[] {
