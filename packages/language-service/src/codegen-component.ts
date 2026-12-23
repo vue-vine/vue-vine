@@ -76,11 +76,59 @@ export function* generateContextSlots(
   yield `\n${outerIndent}},`
 }
 
+function findEmitOriginalSpan(
+  vineCompFn: VineCompFn,
+  emit: string,
+): { start: number, end: number } | undefined {
+  // 1. Type-parameter emits: `vineEmits<{ foo: [string] }>()`
+  const typeParam = vineCompFn.emitsTypeParam as { members?: Array<{ type?: string, key?: { type?: string, name?: string, value?: unknown, start?: number, end?: number } }> } | undefined
+  if (typeParam?.members) {
+    for (const member of typeParam.members) {
+      const key = member.key
+      if (!key || typeof key.start !== 'number' || typeof key.end !== 'number') {
+        continue
+      }
+      if (key.type === 'Identifier' && key.name === emit) {
+        return { start: key.start, end: key.end }
+      }
+      if ((key.type === 'Literal' || key.type === 'StringLiteral') && key.value === emit) {
+        const len = key.end - key.start
+        return len >= 2
+          ? { start: key.start + 1, end: key.end - 1 }
+          : { start: key.start, end: key.end }
+      }
+    }
+  }
+
+  // 2. Runtime array emits: `vineEmits(['bar'])`
+  const emitsMacro = vineCompFn.macrosInfoForVolar.find(m => m.macroType === 'vineEmits')
+  const firstArg = (emitsMacro?.macroCall as { arguments?: Array<{ type?: string, elements?: Array<{ type?: string, value?: unknown, start?: number, end?: number } | null> }> } | undefined)?.arguments?.[0]
+  if (firstArg?.type === 'ArrayExpression' && firstArg.elements) {
+    for (const el of firstArg.elements) {
+      if (
+        el
+        && (el.type === 'Literal' || el.type === 'StringLiteral')
+        && el.value === emit
+        && typeof el.start === 'number'
+        && typeof el.end === 'number'
+      ) {
+        const len = el.end - el.start
+        return len >= 2
+          ? { start: el.start + 1, end: el.end - 1 }
+          : { start: el.start, end: el.end }
+      }
+    }
+  }
+
+  return undefined
+}
+
 /**
  * Generate single emit prop entry
  */
 function* generateEmitPropEntry(
   host: MacroCodegenHost,
+  vineCompFn: VineCompFn,
   emit: string,
   fnName: string,
   hasTypeParam: boolean,
@@ -95,7 +143,21 @@ function* generateEmitPropEntry(
     yield ['', undefined, 0, { __linkedToken: token }]
   }
 
-  yield quotedPropName
+  const origSpan = findEmitOriginalSpan(vineCompFn, emit)
+  if (origSpan) {
+    yield [
+      quotedPropName,
+      undefined,
+      origSpan.start,
+      {
+        navigation: true,
+        __originalLength: origSpan.end - origSpan.start,
+      },
+    ]
+  }
+  else {
+    yield quotedPropName
+  }
   yield `?: __VLS_VINE_${fnName}_emits__['${emit}']`
 }
 
@@ -112,6 +174,7 @@ function* generateEmitProps(
   for (let i = 0; i < emits.length; i++) {
     yield* generateEmitPropEntry(
       host,
+      vineCompFn,
       emits[i],
       vineCompFn.fnName,
       !!vineCompFn.emitsTypeParam,
@@ -139,11 +202,11 @@ export function* generatePropsType(
   host: MacroCodegenHost,
   type: 'param' | 'macro',
   vineCompFn: VineCompFn,
-): Generator<CodeSegment, string> {
-  const typeParts: string[] = []
+): Generator<CodeSegment> {
+  const typeParts: CodeSegment[][] = []
 
   if (type === 'macro') {
-    typeParts.push(`__VLS_VINE.VineComponentCommonProps & __VLS_VINE_${vineCompFn.fnName}_props__`)
+    typeParts.push([`__VLS_VINE.VineComponentCommonProps & __VLS_VINE_${vineCompFn.fnName}_props__`])
   }
   else {
     const formalParamTypeNode = vineCompFn.propsFormalParamType
@@ -153,32 +216,34 @@ export function* generatePropsType(
       yield* host.scriptUntil(formalParamTypeNode.end!)
     }
     else {
-      typeParts.push('__VLS_VINE.VineComponentCommonProps')
+      typeParts.push(['__VLS_VINE.VineComponentCommonProps'])
     }
   }
 
-  const emitPropsSegments: string[] = []
-  for (const seg of generateEmitProps(host, vineCompFn)) {
-    if (typeof seg === 'string') {
-      emitPropsSegments.push(seg)
-    }
-  }
-  const emitPropsStr = emitPropsSegments.join('')
+  const emitPropsSegments = [...generateEmitProps(host, vineCompFn)]
+  const emitPropsStr = emitPropsSegments
+    .map(seg => (typeof seg === 'string' ? seg : seg[0]))
+    .join('')
 
   if (!EMPTY_OBJECT_TYPE_REGEXP.test(emitPropsStr)) {
-    typeParts.push(emitPropsStr)
+    typeParts.push(emitPropsSegments)
   }
 
   if (Object.keys(vineCompFn.vineModels).length > 0) {
-    const modelPropsStr = `__VLS_VINE_${vineCompFn.fnName}_models__`
-    typeParts.push(modelPropsStr)
+    typeParts.push([`__VLS_VINE_${vineCompFn.fnName}_models__`])
   }
 
   if (type === 'param' && vineCompFn.propsFormalParamType && typeParts.length > 0) {
-    return ` & ${typeParts.filter(Boolean).join(' & ')},`
+    yield ' & '
   }
 
-  return `${typeParts.filter(Boolean).join(' & ')},`
+  for (let i = 0; i < typeParts.length; i++) {
+    if (i > 0) {
+      yield ' & '
+    }
+    yield* typeParts[i]
+  }
+  yield ','
 }
 
 /**

@@ -15,6 +15,8 @@ export const FULL_FEATURES: CodeInformation = {
 
 export interface VineCodeInformation extends VueCodeInformation {
   __linkedToken?: symbol
+  /** Optional original source span length when generated text length differs (e.g. `onFoo` -> `foo`). */
+  __originalLength?: number
 }
 export type Code = Segment<VineCodeInformation>
 export type CodeSegment = Segment<VineCodeInformation>

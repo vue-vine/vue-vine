@@ -142,8 +142,8 @@ export class CodeGenerator {
   * propsType(
     type: 'param' | 'macro',
     vineCompFn: VineCompFn,
-  ): Generator<CodeSegment, string> {
-    return yield* generatePropsType(this, type, vineCompFn)
+  ): Generator<CodeSegment> {
+    yield* generatePropsType(this, type, vineCompFn)
   }
 
   /**
@@ -170,13 +170,11 @@ export class CodeGenerator {
 
     if (vineCompFn.propsDefinitionBy === VinePropsDefinitionBy.macro) {
       yield `\n${INDENT_2}props: `
-      const propsTypeStr: string = yield* this.propsType('macro', vineCompFn)
-      yield propsTypeStr
+      yield* this.propsType('macro', vineCompFn)
       yield* this.contextFormalParam(vineCompFn)
     }
     else {
-      const propsTypeStr: string = yield* this.propsType('param', vineCompFn)
-      yield propsTypeStr
+      yield* this.propsType('param', vineCompFn)
       yield* this.contextFormalParam(vineCompFn, {
         tabNum: 2,
         lineWrapAtStart: false,

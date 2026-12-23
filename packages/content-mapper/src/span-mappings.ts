@@ -244,12 +244,85 @@ export function convertVolarMappingsToSpanMappings(
     })
   }
 
+  // When a navigation Atom (e.g. synthesized `onFoo` -> original `foo`) targets a strict
+  // sub-span of an existing Verbatim span, split the Verbatim span around `[oStart, oEnd]`
+  // so both mappings share the exact identical original span (satisfying TS100038 while
+  // enabling bidirectional Go-to-Definition and Find References).
+  const trySplitEnclosingVerbatim = (oStart: number, oEnd: number): boolean => {
+    if (oEnd <= oStart) {
+      return false
+    }
+    const enclosingIndices: number[] = []
+    for (let i = 0; i < selected.length; i++) {
+      const s = selected[i]
+      if (oStart === s.originalStart && oEnd === s.originalEnd) {
+        continue
+      }
+      if (s.originalStart === s.originalEnd) {
+        if (oStart < s.originalStart && s.originalStart < oEnd) {
+          return false
+        }
+        continue
+      }
+      if (!intervalsOverlap(oStart, oEnd, s.originalStart, s.originalEnd)) {
+        continue
+      }
+      // Can only split if `s` is a Verbatim span strictly enclosing `[oStart, oEnd]`
+      if (s.kind === SpanMapKind.Verbatim && s.originalStart <= oStart && oEnd <= s.originalEnd) {
+        enclosingIndices.push(i)
+      }
+      else {
+        return false
+      }
+    }
+    if (enclosingIndices.length === 0) {
+      return false
+    }
+    for (let k = enclosingIndices.length - 1; k >= 0; k--) {
+      const idx = enclosingIndices[k]
+      const s = selected[idx]
+      const pieces: CandidateSpan[] = []
+      const prefixLen = oStart - s.originalStart
+      const innerLen = oEnd - oStart
+      const suffixLen = s.originalEnd - oEnd
+      if (prefixLen > 0) {
+        pieces.push({
+          ...s,
+          virtualEnd: s.virtualStart + prefixLen,
+          originalEnd: oStart,
+        })
+      }
+      pieces.push({
+        ...s,
+        virtualStart: s.virtualStart + prefixLen,
+        virtualEnd: s.virtualStart + prefixLen + innerLen,
+        originalStart: oStart,
+        originalEnd: oEnd,
+      })
+      if (suffixLen > 0) {
+        pieces.push({
+          ...s,
+          virtualStart: s.virtualStart + prefixLen + innerLen,
+          originalStart: oEnd,
+        })
+      }
+      selected.splice(idx, 1, ...pieces)
+    }
+    return true
+  }
+
   for (const candidate of candidates) {
-    if (
-      hasVirtualOverlap(candidate.virtualStart, candidate.virtualEnd)
-      || hasNonIdenticalOriginalOverlap(candidate.originalStart, candidate.originalEnd)
-    ) {
+    if (hasVirtualOverlap(candidate.virtualStart, candidate.virtualEnd)) {
       continue
+    }
+    if (hasNonIdenticalOriginalOverlap(candidate.originalStart, candidate.originalEnd)) {
+      if (
+        candidate.kind !== SpanMapKind.Atom
+        || !candidate.features
+        || !trySplitEnclosingVerbatim(candidate.originalStart, candidate.originalEnd)
+      ) {
+        continue
+      }
     }
     selected.push(candidate)
     if (candidate.virtualStart === candidate.virtualEnd) {

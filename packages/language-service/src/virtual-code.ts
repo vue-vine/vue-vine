@@ -26,11 +26,14 @@ function buildMappings(chunks: Segment<VineCodeInformation>[]) {
       length += segment.length
     }
     else {
+      const data = segment[3]!
+      const originalLength = data.__originalLength
       mappings.push({
         sourceOffsets: [segment[2]],
         generatedOffsets: [length],
-        lengths: [segment[0].length],
-        data: segment[3]!,
+        lengths: [originalLength ?? segment[0].length],
+        ...(originalLength !== undefined ? { generatedLengths: [segment[0].length] } : {}),
+        data,
       })
       length += segment[0].length
     }
