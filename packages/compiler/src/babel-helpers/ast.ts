@@ -165,10 +165,25 @@ function checkFunctionReturnsVineTemplate(fn: BabelFunctionNodeTypes): boolean {
   return false
 }
 
+const VINE_MACROS_SET = new Set<string>(VINE_MACROS)
+
+function buildMemberPath(node: Node): string {
+  if (isIdentifier(node)) {
+    return node.name
+  }
+  if (isMemberExpression(node)) {
+    const objPath = buildMemberPath(node.object)
+    if (isIdentifier(node.property)) {
+      return `${objPath}.${node.property.name}`
+    }
+  }
+  return ''
+}
+
 export function isVineMacroCallExpression(node: Node): node is CallExpression {
   if (isCallExpression(node)) {
     const calleeName = getVineMacroCalleeName(node)
-    return (VINE_MACROS as any as string[]).includes(calleeName)
+    return VINE_MACROS_SET.has(calleeName)
   }
   return false
 }
@@ -179,20 +194,6 @@ export function getVineMacroCalleeName(node: CallExpression): string {
     return callee.name
   }
   if (isMemberExpression(callee)) {
-    // Recursively build the member expression chain
-    const buildMemberPath = (node: Node): string => {
-      if (isIdentifier(node)) {
-        return node.name
-      }
-      if (isMemberExpression(node)) {
-        const objPath = buildMemberPath(node.object)
-        if (isIdentifier(node.property)) {
-          return `${objPath}.${node.property.name}`
-        }
-      }
-      return ''
-    }
-
     return buildMemberPath(callee)
   }
   return ''
