@@ -27,6 +27,12 @@ export default defineConfig({
     vueJSX(),
     Inspect(),
     AutoImport({
+      include: [
+        /\.[tj]sx?$/,
+        /\.vue$/,
+        /\.vue\?vue/,
+        /\.vine$/,
+      ],
       imports: [
         'vue',
         'vue-router',

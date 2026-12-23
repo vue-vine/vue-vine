@@ -199,7 +199,7 @@ describe('e2e test suites', async () => {
     afterEach(() => {
       // Restore file changes
       editFile(
-        'fixtures/hmr.vine.ts',
+        'fixtures/hmr.vine',
         code => code.replace('color: blue', 'color: brown'),
       )
     })
@@ -226,7 +226,7 @@ describe('e2e test suites', async () => {
           expect(await evaluator.getTextContent('.counter p')).toBe('Count: 3')
 
           // Step 3: Edit file to trigger HMR - change brown to blue
-          editFile('fixtures/hmr.vine.ts', code => code.replace('color: brown', 'color: blue'))
+          editFile('fixtures/hmr.vine', code => code.replace('color: brown', 'color: blue'))
 
           // Step 4: Wait for HMR to update the color (longer timeout for CI)
           await untilUpdated(

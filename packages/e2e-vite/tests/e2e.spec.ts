@@ -383,7 +383,7 @@ describe('hmr', () => {
   afterEach(() => {
     // reset existing files
     editFile(
-      'hmr.vine.ts',
+      'hmr.vine',
       code => code
         .replace('color: blue', 'color: black')
         .replace('text222', 'text111')
@@ -407,7 +407,7 @@ describe('hmr', () => {
     )
 
     // clean up any test files that may have been created
-    deleteFile('new-component.vine.ts')
+    deleteFile('new-component.vine')
 
     // Force garbage collection after each test
     if (globalThis.gc)
@@ -437,7 +437,7 @@ describe('hmr', () => {
     )
 
     await wait(500)
-    editFile('hmr.vine.ts', code => code.replace('color: black', 'color: blue'))
+    editFile('hmr.vine', code => code.replace('color: black', 'color: blue'))
     await untilUpdated(() => evaluator.getColor('button.test-btn'), 'rgb(0, 0, 255)')
     await untilUpdated(() => evaluator.getTextContent('.counter'), 'Count: 2')
   }))
@@ -449,7 +449,7 @@ describe('hmr', () => {
     await untilUpdated(() => evaluator.getTextContent('.counter'), 'Count: 2')
 
     await wait(500)
-    editFile('hmr.vine.ts', code => code.replace('text111', 'text222'))
+    editFile('hmr.vine', code => code.replace('text111', 'text222'))
     await untilUpdated(() => evaluator.getTextContent('.text-for-replace'), 'text222')
     await untilUpdated(() => evaluator.getTextContent('.counter'), 'Count: 2')
   }))
@@ -461,7 +461,7 @@ describe('hmr', () => {
     await untilUpdated(() => evaluator.getTextContent('.counter'), 'Count: 2')
 
     await wait(500)
-    editFile('hmr.vine.ts', code =>
+    editFile('hmr.vine', code =>
       code.replace(
         '<div class="name">{{ name }}</div>',
         '<span class="name">{{ name }}</span>',
@@ -475,7 +475,7 @@ describe('hmr', () => {
     expect(await evaluator.getTextContent('.counter')).toBe('Count: 0')
     await browserCtx.page?.click('button.test-btn')
     await untilUpdated(() => evaluator.getTextContent('.counter'), 'Count: 2')
-    editFile('hmr.vine.ts', code => code.replace('ref(\'vine\')', 'ref(\'vue\')'))
+    editFile('hmr.vine', code => code.replace('ref(\'vine\')', 'ref(\'vue\')'))
 
     await wait(500)
     await untilUpdated(() => evaluator.getTextContent('.name'), 'vue')
@@ -486,7 +486,7 @@ describe('hmr', () => {
     const evaluator = createEvaluator(browserCtx)
     expect(await evaluator.getTextContent('.test-ts-morph')).toBe('foo: 123')
     editFile(
-      'hmr.vine.ts',
+      'hmr.vine',
       code => (
         code
           .replace('<TestTsMorph', '<TestTsMorph1')
@@ -502,7 +502,7 @@ describe('hmr', () => {
 
     // Component should be hidden by v-show = false
     // div.test-complex-ts-morph should have style display: none
-    editFile('hmr.vine.ts', code => code.replace(':z-index="12"', ':z-index="6"'))
+    editFile('hmr.vine', code => code.replace(':z-index="12"', ':z-index="6"'))
     await untilUpdated(() => evaluator.getDisplayStyle('.test-complex-ts-morph'), 'none')
   }))
 
@@ -526,10 +526,10 @@ export function NewTestComponent() {
 }`
 
     // Create the new file
-    createFile('new-component.vine.ts', newFileContent)
+    createFile('new-component.vine', newFileContent)
 
     // Modify main file to import and use new component
-    editFile('hmr.vine.ts', (code) => {
+    editFile('hmr.vine', (code) => {
       return code
         .replace(
           'import { computed, ref } from \'vue\'',
@@ -551,7 +551,7 @@ export function NewTestComponent() {
     expect(await evaluator.getTextContent('.counter')).toBe('Count: 0')
 
     // Test HMR updates on the new file
-    editFile('new-component.vine.ts', code =>
+    editFile('new-component.vine', code =>
       code.replace('Hello from new component!', 'Updated message from HMR!'))
 
     await wait(500)

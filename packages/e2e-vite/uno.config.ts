@@ -10,7 +10,7 @@ export default defineConfig({
   content: {
     pipeline: {
       include: [
-        'src/**/*.vine.ts',
+        'src/**/*.vine',
       ],
     },
   },

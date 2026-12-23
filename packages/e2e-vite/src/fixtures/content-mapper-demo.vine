@@ -56,9 +56,7 @@ export function ContentMapperDemo() {
         <CounterBadge label="Count" :count="count" />
         <CounterBadge label="Doubled" :count="doubled" />
       </div>
-      <button class="demo-btn" @click="count++">
-        Increment ({{ count }})
-      </button>
+      <button class="demo-btn" @click="count++">Increment ({{ count }})</button>
     </div>
   `
 }

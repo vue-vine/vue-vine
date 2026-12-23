@@ -133,7 +133,7 @@ async function expectBuildToFail(): Promise<string> {
 }
 
 describe('rsbuild build error check', () => {
-  const testFile = 'error-report-fixture.vine.ts'
+  const testFile = 'error-report-fixture.vine'
   const testFilePath = path.resolve(srcDir, testFile)
   const mainFile = 'main.ts'
   const mainFilePath = path.resolve(srcDir, mainFile)
@@ -190,7 +190,7 @@ createApp(App).mount('#app')
     const normalizedError = await expectBuildToFail()
 
     expect(normalizedError).toContain('error Build errors:')
-    expect(normalizedError).toContain('error-report-fixture.vine.ts')
+    expect(normalizedError).toContain('error-report-fixture.vine')
     expect(normalizedError).toContain('Invalid end tag.')
     expect(normalizedError).toContain('error Rspack build failed.')
   }, 45000)
@@ -206,7 +206,7 @@ createApp(App).mount('#app')
     const normalizedError = await expectBuildToFail()
 
     expect(normalizedError).toContain('error Build errors:')
-    expect(normalizedError).toContain('error-report-fixture.vine.ts')
+    expect(normalizedError).toContain('error-report-fixture.vine')
     expect(normalizedError).toContain('vineStyle CSS language only supports')
     expect(normalizedError).toContain('error Rspack build failed.')
   }, 45000)

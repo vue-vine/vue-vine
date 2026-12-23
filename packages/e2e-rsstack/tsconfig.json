@@ -22,6 +22,12 @@
     "isolatedModules": true,
     "skipLibCheck": true
   },
+  "contentMappers": [
+    {
+      "package": "@vue-vine/content-mapper",
+      "extensions": [".vine"]
+    }
+  ],
   "references": [
     { "path": "./tsconfig.node.json" }
   ],
