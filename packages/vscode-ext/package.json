@@ -149,6 +149,7 @@
   },
   "devDependencies": {
     "@changesets/changelog-github": "catalog:utils",
+    "@oxc-parser/binding-wasm32-wasip1": "catalog:vscode",
     "@types/vscode": "catalog:types",
     "@volar/vscode": "catalog:volar",
     "@vscode/vsce": "catalog:vscode",

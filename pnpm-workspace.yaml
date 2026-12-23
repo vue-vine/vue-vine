@@ -151,6 +151,7 @@ catalogs:
     volar-service-html: *volar-services
     volar-service-typescript: *volar-services
   vscode:
+    '@oxc-parser/binding-wasm32-wasip1': ^0.164.0
     '@vscode/vsce': ^4.0.0
     monogram: github:johnsoncodehk/monogram#c96e6c00117fc2d03fb7f945ebd2a0159725921f
     reactive-vscode: ^1.0.2
