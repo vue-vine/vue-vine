@@ -3,10 +3,10 @@ import type {
   StringLiteral,
   TSInterfaceDeclaration,
   TSPropertySignature,
+  TSSignature,
   TSType,
   TSTypeAliasDeclaration,
-  TSTypeElement,
-} from '@babel/types'
+} from '../ast'
 import type { VineFileCtx } from '../types'
 import {
   isBigIntLiteral,
@@ -45,7 +45,7 @@ import {
   isTSUnknownKeyword,
   isTSVoidKeyword,
   isUnaryExpression,
-} from '@babel/types'
+} from '../ast'
 
 export interface StaticResolvedPropMember {
   member: TSPropertySignature
@@ -199,7 +199,7 @@ function findUniqueTopLevelPropsDecl(
 
 function extractSimpleDeclMembers(
   decl: TSInterfaceDeclaration | TSTypeAliasDeclaration,
-): TSTypeElement[] | undefined {
+): TSSignature[] | undefined {
   if (decl.typeParameters && decl.typeParameters.params.length > 0) {
     return undefined
   }

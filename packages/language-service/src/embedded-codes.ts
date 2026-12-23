@@ -1,5 +1,6 @@
 import type { VineFileCtx } from '@vue-vine/compiler'
 import type { VirtualCode } from '@vue/language-core'
+import { getTemplateElementContentRange } from './ast-utils'
 import { FULL_FEATURES, turnBackToCRLF } from './shared'
 
 /**
@@ -75,7 +76,7 @@ export function* createTemplateHTMLEmbeddedCodes(
         getChangeRange: () => undefined,
       },
       mappings: [{
-        sourceOffsets: [templateStringNode.quasi.quasis[0].start!],
+        sourceOffsets: [getTemplateElementContentRange(templateStringNode.quasi.quasis[0])[0]],
         generatedOffsets: [0],
         lengths: [source.length],
         data: FULL_FEATURES,

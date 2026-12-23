@@ -1,17 +1,18 @@
-import type { BlockStatement, Identifier, Node, VariableDeclaration } from '@babel/types'
+import type { BlockLikeStatement, Identifier, Node, VariableDeclaration } from '../../ast'
 import type { SingleFnCompTransformCtx, TransformContext } from './types'
 import {
   extractIdentifiers,
-  isFunctionType,
+  getNodeLocation,
+  isCallOf,
+  isFunctionNode,
   isInDestructureAssignment,
   isReferencedIdentifier,
   isStaticProperty,
-  TS_NODE_TYPES,
+  isTSWrapperNode,
   unwrapTSNode,
+  walkAst,
   walkFunctionParams,
-} from '@vue/compiler-dom'
-import { walk } from 'estree-walker'
-import { isCallOf } from '../../babel-helpers/ast'
+} from '../../ast'
 import { TO_REFS_HELPER } from '../../constants'
 import { vineErr } from '../../diagnostics'
 import { replaceRange } from '../../utils'
@@ -86,7 +87,7 @@ export function generatePropsDestructure(
       currentScope[id.name] = false
     }
   }
-  function walkScope(node: BlockStatement, isRoot = false) {
+  function walkScope(node: BlockLikeStatement, isRoot = false) {
     for (const stmt of node.body) {
       if (stmt.type === 'VariableDeclaration') {
         walkVariableDeclaration(stmt, isRoot)
@@ -149,7 +150,7 @@ export function generatePropsDestructure(
             {
               msg: `"${arg.name}" is a destructured prop and should not be passed directly to ${method}(). `
                 + `Pass a getter () => ${arg.name} instead.`,
-              location: arg.loc,
+              location: getNodeLocation(vineFileCtx, arg),
             },
           ),
         )
@@ -166,7 +167,7 @@ export function generatePropsDestructure(
           { vineFileCtx, vineCompFnCtx },
           {
             msg: `Cannot assign to destructured props as they are readonly.`,
-            location: id.loc,
+            location: getNodeLocation(vineFileCtx, id),
           },
         ),
       )
@@ -180,8 +181,9 @@ export function generatePropsDestructure(
 
     if (isStaticProperty(parent) && parent.shorthand) {
       // Let binding used in a property shorthand; skip for destructure patterns
+      const isInPattern = currentParentStack[currentParentStack.length - 2]?.type === 'ObjectPattern'
       if (
-        !(parent as { inPattern?: boolean }).inPattern
+        !isInPattern
         || isInDestructureAssignment(parent, currentParentStack)
       ) {
         // const x = { prop } -> const x = { prop: propsAlias.prop }
@@ -204,7 +206,7 @@ export function generatePropsDestructure(
 
   walkScope(vineCompFnBody)
 
-  walk(vineCompFnBody, {
+  walkAst(vineCompFnBody, {
     enter(node: Node, parent: Node | null) {
       parent && parentStack.push(parent)
 
@@ -212,7 +214,7 @@ export function generatePropsDestructure(
       if (
         parent
         && parent.type.startsWith('TS')
-        && !TS_NODE_TYPES.includes(parent.type)
+        && !isTSWrapperNode(parent)
       ) {
         return this.skip()
       }
@@ -221,10 +223,10 @@ export function generatePropsDestructure(
       checkUsage(node, 'toRef', vineFileCtx.vueImportAliases.toRef)
 
       // Function scopes
-      if (isFunctionType(node)) {
+      if (isFunctionNode(node)) {
         pushScope()
         walkFunctionParams(node, registerLocalBinding)
-        if (node.body.type === 'BlockStatement') {
+        if (node.body && node.body.type === 'BlockStatement') {
           walkScope(node.body)
         }
         return
@@ -241,7 +243,7 @@ export function generatePropsDestructure(
       }
 
       // Non-function block scopes
-      if (node.type === 'BlockStatement' && parent && !isFunctionType(parent)) {
+      if (node.type === 'BlockStatement' && parent && !isFunctionNode(parent)) {
         pushScope()
         walkScope(node)
         return
@@ -261,8 +263,8 @@ export function generatePropsDestructure(
     leave(node: Node, parent: Node | null) {
       parent && parentStack.pop()
       if (
-        (node.type === 'BlockStatement' && parent && !isFunctionType(parent))
-        || isFunctionType(node)
+        (node.type === 'BlockStatement' && parent && !isFunctionNode(parent))
+        || isFunctionNode(node)
       ) {
         popScope()
       }

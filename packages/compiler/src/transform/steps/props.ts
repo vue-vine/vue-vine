@@ -1,4 +1,5 @@
 import type { SingleFnCompTransformCtx, TransformContext } from './types'
+import { isStringLiteral } from '../../ast'
 import {
   CREATE_PROPS_REST_PROXY_HELPER,
   TO_REFS_HELPER,
@@ -156,11 +157,11 @@ export function generatePropsOptions(
       if (modelOptions) {
         if (modelOptions.type === 'ObjectExpression') {
           const normalProps = modelOptions.properties.filter((prop) => {
-            if (prop.type === 'ObjectProperty' || prop.type === 'ObjectMethod') {
+            if (prop.type === 'Property') {
               if (prop.key.type === 'Identifier') {
                 return !MODEL_ACCESSORS.includes(prop.key.name)
               }
-              if (prop.key.type === 'StringLiteral') {
+              if (isStringLiteral(prop.key)) {
                 return !MODEL_ACCESSORS.includes(prop.key.value)
               }
             }

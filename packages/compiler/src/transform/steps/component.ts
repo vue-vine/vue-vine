@@ -1,5 +1,5 @@
 import type { SingleFnCompTransformCtx, TransformContext } from './types'
-import { fineAllExplicitExports } from '../../babel-helpers/ast'
+import { findAllExplicitExports } from '../../ast'
 import {
   DEFINE_COMPONENT_HELPER,
   DEFINE_CUSTOM_ELEMENT_HELPER,
@@ -25,7 +25,7 @@ export function generateVineFactory(
   const isDev = compilerHooks.getCompilerCtx().options.envMode !== 'production'
 
   // Get all explicitly declared exports in exportNamedDeclarations
-  const explicitExports = fineAllExplicitExports(vineFileCtx.exportNamedDeclarations)
+  const explicitExports = findAllExplicitExports(vineFileCtx.exportNamedDeclarations)
 
   // Export all component functions by default because HMR context requires it.
   // For export default anonymous functions, use a temporary variable name.

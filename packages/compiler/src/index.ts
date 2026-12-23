@@ -1,9 +1,8 @@
-import type { Node } from '@babel/types'
+import type { Node } from './ast'
 import type { VineCompileCtx, VineCompilerCtx, VineCompilerHooks, VineCompilerOptions, VineFileCtx } from './types'
 import MagicString from 'magic-string'
 import { analyzeVine } from './analyze'
-import { findAllExportNamedDeclarations, findVineCompFnDecls } from './babel-helpers/ast'
-import { babelParse } from './babel-helpers/parse'
+import { findAllExportNamedDeclarations, findVineCompFnDecls, parseVineSource } from './ast'
 import { compileVineTemplate, createTemplateCompileOptions } from './template/compose'
 import { transformFile } from './transform'
 import { createLinkedCodeTag } from './utils'
@@ -11,7 +10,7 @@ import { validateVine } from './validate'
 
 export {
   findVineCompFnDecls,
-} from './babel-helpers/ast'
+} from './ast'
 
 export {
   VineBindingTypes,
@@ -95,8 +94,8 @@ export function createVineFileCtx(
   fileId: string,
   vineCompileCtx: VineCompileCtx,
 ): VineFileCtx {
-  const { fileCtxCache, babelParseOptions = {} } = vineCompileCtx
-  const root = babelParse(code, babelParseOptions)
+  const { fileCtxCache, parseOptions = {} } = vineCompileCtx
+  const root = parseVineSource(code, parseOptions, fileId)
   const vineFileCtx: VineFileCtx = {
     root,
     fileId,

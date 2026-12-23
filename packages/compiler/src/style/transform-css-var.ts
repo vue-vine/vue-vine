@@ -1,15 +1,14 @@
-import type { Identifier, Node } from '@babel/types'
+import type { Identifier, Node } from '../ast'
 import type { VineCompFnCtx, VineTemplateBindings } from '../types'
-import { traverse } from '@babel/types'
 import MagicString from 'magic-string'
-import { babelParse } from '../babel-helpers/parse'
+import { parseVineSource, traverseAst } from '../ast'
 import { CSS_VARS_HELPER, VineBindingTypes } from '../constants'
 import { replaceRange } from '../utils'
 
 function findIdentifierFromExp(scriptContent: string): Identifier[] {
   const identifiers: Identifier[] = []
-  const ast = babelParse(scriptContent)
-  traverse(ast, (node) => {
+  const ast = parseVineSource(scriptContent)
+  traverseAst(ast.program, (node) => {
     if (node.type === 'Identifier') {
       identifiers.push(node)
     }

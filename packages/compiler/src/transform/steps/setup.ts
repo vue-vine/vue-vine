@@ -1,7 +1,6 @@
 import type { SingleFnCompTransformCtx, TransformContext } from './types'
-import { isReturnStatement } from '@babel/types'
+import { isReturnStatement, isStatementContainsVineMacroCall } from '../../ast'
 import { getCompFnAstCollection } from '../../ast-collect'
-import { isStatementContainsVineMacroCall } from '../../babel-helpers/ast'
 import { WITH_ASYNC_CONTEXT_HELPER } from '../../constants'
 import { compileCSSVars } from '../../style/transform-css-var'
 import { removeRange, replaceRange, showIf } from '../../utils'

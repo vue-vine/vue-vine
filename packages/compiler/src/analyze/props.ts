@@ -5,7 +5,7 @@ import type {
   StringLiteral,
   TSPropertySignature,
   TSTypeParameterDeclaration,
-} from '@babel/types'
+} from '../ast'
 import type {
   Nil,
   TsMorphCache,
@@ -18,8 +18,13 @@ import type {
 } from '../types'
 import type { InternalAnalyzeRunner } from './types'
 import {
+  getFunctionParams,
+  getLeadingBlockComments,
+  getNodeLocation,
+  getVinePropCallTypeParams,
   isAssignmentPattern,
   isBooleanLiteral,
+  isFunctionNode,
   isIdentifier,
   isObjectExpression,
   isObjectMethod,
@@ -29,13 +34,8 @@ import {
   isStringLiteral,
   isTSTypeAnnotation,
   isTSTypeLiteral,
-} from '@babel/types'
-import {
-  getFunctionParams,
-  getVinePropCallTypeParams,
-  isBabelFunctionTypes,
   tryInferExpressionTSType,
-} from '../babel-helpers/ast'
+} from '../ast'
 import { VineBindingTypes } from '../constants'
 import { vineErr } from '../diagnostics'
 import { checkForBoolean, resolveVineCompFnProps } from '../ts-morph/resolve-type'
@@ -243,7 +243,7 @@ export const analyzeVineProps: InternalAnalyzeRunner = (
       vineCompilerHooks.onError(
         vineErr({ vineFileCtx, vineCompFnCtx }, {
           msg: `Failed to analyze props type info of '${vineCompFnCtx.fnName}'`,
-          location: vineCompFnCtx.fnItselfNode?.loc,
+          location: getNodeLocation(vineFileCtx, vineCompFnCtx.fnItselfNode),
         }),
       )
     }
@@ -261,9 +261,12 @@ export const analyzeVineProps: InternalAnalyzeRunner = (
       }
       const propVarIdentifier = parentVarDeclarator.id
       const jsDocComments = parentVarDecl
-        ?.leadingComments
-        ?.filter(comment => comment.type === 'CommentBlock')
-        ?? []
+        ? getLeadingBlockComments(
+            vineFileCtx.root.comments,
+            vineFileCtx.originCode,
+            parentVarDecl.start,
+          )
+        : []
 
       // Collect prop's information
       const propName = propVarIdentifier.name
@@ -353,7 +356,7 @@ export const analyzeVineValidators: InternalAnalyzeRunner = (
     vineCompilerHooks.onError(
       vineErr({ vineFileCtx, vineCompFnCtx }, {
         msg: 'vineValidators macro call can only be used when props are defined by annotation',
-        location: vineCompFnCtx.fnItselfNode?.loc,
+        location: getNodeLocation(vineFileCtx, vineCompFnCtx.fnItselfNode),
       }),
     )
     return
@@ -367,7 +370,7 @@ export const analyzeVineValidators: InternalAnalyzeRunner = (
 
       if (!isStringLiteral(key) && !isIdentifier(key))
         continue
-      if (!isBabelFunctionTypes(value))
+      if (!isFunctionNode(value))
         continue
 
       const propName = (isStringLiteral(key)) ? key.value : key.name
@@ -382,7 +385,7 @@ export const analyzeVineValidators: InternalAnalyzeRunner = (
       vineCompilerHooks.onError(
         vineErr({ vineFileCtx, vineCompFnCtx }, {
           msg: 'Please use function expression to define validator instead of an object method',
-          location: validatorDef.loc,
+          location: getNodeLocation(vineFileCtx, validatorDef),
         }),
       )
     }

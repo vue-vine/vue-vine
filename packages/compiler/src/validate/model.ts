@@ -1,14 +1,15 @@
-import type { CallExpression, Node } from '@babel/types'
+import type { CallExpression, Node } from '../ast'
 import type { MacroCallRecord } from '../ast-collect'
 import type { VineValidatorCtx } from '../types'
 import type { InternalVineValidatorCtx } from './shared'
 import {
+  getNodeLocation,
   isArrayPattern,
   isIdentifier,
   isObjectExpression,
   isObjectProperty,
   isStringLiteral,
-} from '@babel/types'
+} from '../ast'
 import { vineErr, vineWarn } from '../diagnostics'
 
 interface VineModelValidateCtx {
@@ -34,7 +35,7 @@ function assertVineModelVariableDeclaration(
         { vineFileCtx },
         {
           msg: 'the declaration of `vineModel` macro call must be inside a variable declaration',
-          location: macroCallNode.loc,
+          location: getNodeLocation(vineFileCtx, macroCallNode),
         },
       ),
     )
@@ -59,7 +60,7 @@ function assertVineModelVariableDeclaration(
           { vineFileCtx },
           {
             msg: '`vineModel` array destructuring must have 1 or 2 elements: [modelRef] or [modelRef, modifiers]',
-            location: varDeclId.loc,
+            location: getNodeLocation(vineFileCtx, varDeclId),
           },
         ),
       )
@@ -74,7 +75,7 @@ function assertVineModelVariableDeclaration(
           { vineFileCtx },
           {
             msg: 'the first element of `vineModel` array destructuring must be an identifier for model ref',
-            location: firstElement?.loc ?? varDeclId.loc,
+            location: getNodeLocation(vineFileCtx, firstElement ?? varDeclId),
           },
         ),
       )
@@ -90,7 +91,7 @@ function assertVineModelVariableDeclaration(
             { vineFileCtx },
             {
               msg: 'the second element of `vineModel` array destructuring must be an identifier for modifiers',
-              location: secondElement?.loc ?? varDeclId.loc,
+              location: getNodeLocation(vineFileCtx, secondElement ?? varDeclId),
             },
           ),
         )
@@ -107,7 +108,7 @@ function assertVineModelVariableDeclaration(
       { vineFileCtx },
       {
         msg: 'the declaration of `vineModel` macro call must be an identifier or array destructuring pattern',
-        location: varDeclId.loc,
+        location: getNodeLocation(vineFileCtx, varDeclId),
       },
     ),
   )
@@ -149,7 +150,7 @@ function assertVineModelDefaultDuplicated(
           { vineFileCtx },
           {
             msg: 'Vue Vine component function can only have one default model',
-            location: macroCallNode.loc,
+            location: getNodeLocation(vineFileCtx, macroCallNode),
           },
         ),
       )
@@ -187,7 +188,7 @@ function assertVineModelUsage(
           { vineFileCtx },
           {
             msg: 'The given vineModel name must be a string literal',
-            location: firstArg.loc,
+            location: getNodeLocation(vineFileCtx, firstArg),
           },
         ),
       )
@@ -204,7 +205,7 @@ function assertVineModelUsage(
           { vineFileCtx },
           {
             msg: '`vineModel` without type parameter will receive a `Ref<unknown>`.',
-            location: macroCallNode.loc,
+            location: getNodeLocation(vineFileCtx, macroCallNode),
           },
         ),
       )
@@ -224,7 +225,7 @@ function assertVineModelUsage(
           { vineFileCtx },
           {
             msg: 'If `vineModel` macro call doesn\'t have type parameter, it must have a `default` field in options',
-            location: lastArg.loc,
+            location: getNodeLocation(vineFileCtx, lastArg),
           },
         ),
       )
@@ -250,7 +251,7 @@ function assertVineModelUsage(
         { vineFileCtx },
         {
           msg: '`vineModel` macro call can only have at most 2 arguments',
-          location: macroCallNode.loc,
+          location: getNodeLocation(vineFileCtx, macroCallNode),
         },
       ),
     )

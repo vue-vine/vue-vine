@@ -1,28 +1,27 @@
 import type {
   CallExpression,
+  Directive,
+  FunctionNode,
   Node,
   ReturnStatement,
   Statement,
   TaggedTemplateExpression,
   VariableDeclaration,
   VariableDeclarator,
-} from '@babel/types'
+} from './ast'
 import type {
-  BabelFunctionNodeTypes,
   VineFileCtx,
   VineFnPickedInfo,
 } from './types'
-import {
-  isBlockStatement,
-  isIdentifier,
-  isStringLiteral,
-  VISITOR_KEYS,
-} from '@babel/types'
+import { visitorKeys } from 'oxc-parser'
 import {
   getFunctionPickedInfos,
   getVineMacroCalleeName,
+  isBlockStatement,
+  isIdentifier,
+  isStringLiteral,
   isVineTaggedTemplateString,
-} from './babel-helpers/ast'
+} from './ast'
 import { VINE_MACROS } from './constants'
 
 export interface MacroCallRecord {
@@ -49,11 +48,11 @@ export type BaseCountingMacroName
 
 export interface VineCompFnAstCollection {
   fnDeclNode: Node
-  fnItselfNode: BabelFunctionNodeTypes
+  fnItselfNode: FunctionNode
   vineTemplateStrings: TaggedTemplateExpression[]
   templateReturn?: ReturnStatement
   templateStringNode?: TaggedTemplateExpression
-  macroCallStmts: Set<Statement>
+  macroCallStmts: Set<Statement | Directive>
   vinePropCalls: MacroCallRecord[]
   vineModelCalls: MacroCallRecord[]
   countingMacros: Record<BaseCountingMacroName, MacroCallRecord[]>
@@ -88,21 +87,21 @@ const SKIP_NODE_TYPES = new Set([
   'TSTypeParameterInstantiation',
 ])
 
-// Pre-filter Babel VISITOR_KEYS once at module load to skip type-only keys without per-node Set lookups
+// Pre-filter Oxc visitorKeys once at module load to skip type-only keys without per-node Set lookups
 const FILTERED_VISITOR_KEYS: Record<string, string[]> = Object.create(null)
-for (const type of Object.keys(VISITOR_KEYS)) {
+for (const type of Object.keys(visitorKeys)) {
   if (SKIP_NODE_TYPES.has(type)) {
     FILTERED_VISITOR_KEYS[type] = []
     continue
   }
-  FILTERED_VISITOR_KEYS[type] = VISITOR_KEYS[type].filter(key => !SKIP_KEYS.has(key))
+  FILTERED_VISITOR_KEYS[type] = visitorKeys[type].filter(key => !SKIP_KEYS.has(key))
 }
 
 const fileAstCollectionCache = new WeakMap<VineFileCtx, VineFileAstCollection>()
 
 function createEmptyCompFnCollection(
   fnDeclNode: Node,
-  fnItselfNode: BabelFunctionNodeTypes,
+  fnItselfNode: FunctionNode,
 ): VineCompFnAstCollection {
   return {
     fnDeclNode,
@@ -165,7 +164,7 @@ export function getOrCollectFileAst(
   // Mutable traversal state (zero-allocation stacks)
   let inVineCompFnDecl = false
   let currentFnCol: VineCompFnAstCollection | null = null
-  let currentBodyStmt: Statement | null = null
+  let currentBodyStmt: Statement | Directive | null = null
   let varDeclStack: VariableDeclaration[] = []
   let varDeclaratorStack: VariableDeclarator[] = []
 
@@ -189,20 +188,20 @@ export function getOrCollectFileAst(
         currentFnCol = matchedFnCol
         currentBodyStmt = null
 
-        const fnNode = node as BabelFunctionNodeTypes
+        const fnNode = node as FunctionNode
         // Walk params (e.g. default parameter expressions could theoretically exist)
         for (const param of fnNode.params) {
           walk(param, fnNode)
         }
         // Walk body, tracking top-level body statements for macroCallStmts
-        if (isBlockStatement(fnNode.body)) {
+        if (fnNode.body && isBlockStatement(fnNode.body)) {
           for (const stmt of fnNode.body.body) {
             currentBodyStmt = stmt
             walk(stmt, fnNode.body)
           }
           currentBodyStmt = null
         }
-        else {
+        else if (fnNode.body) {
           walk(fnNode.body, fnNode)
         }
 

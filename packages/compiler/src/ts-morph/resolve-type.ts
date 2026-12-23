@@ -1,7 +1,8 @@
-import type { Node as BabelNode } from '@babel/types'
 import type { ArrowFunction, FunctionDeclaration, FunctionExpression, TaggedTemplateExpression, Node as TsMorphNode, Type, TypeChecker, VariableDeclaration } from 'ts-morph'
+import type { Node as AstNode } from '../ast'
 import type { TsMorphCache, VineCompFnCtx, VineCompilerHooks, VinePropMeta } from '../types'
 import { Node } from 'ts-morph'
+import { getNodeLocation } from '../ast'
 import { vineErr } from '../diagnostics'
 
 // Regular expression to test if a string is a valid JavaScript identifier
@@ -103,7 +104,7 @@ export function tsAstFindVineCompFn(vineCompFnName: string): Parameters<TsMorphN
 export function resolveVineCompFnProps(params: {
   tsMorphCache: TsMorphCache
   vineCompFnCtx: VineCompFnCtx
-  defaultsFromDestructuredProps: Record<string, BabelNode>
+  defaultsFromDestructuredProps: Record<string, AstNode>
 }): Record<string, VinePropMeta> {
   const {
     tsMorphCache,
@@ -161,7 +162,7 @@ export function checkForBoolean(param: {
   tsMorphCache: TsMorphCache
   vineCompilerHooks: VineCompilerHooks
   vineCompFnCtx: VineCompFnCtx
-  babelNode: BabelNode
+  babelNode: AstNode
 }): boolean {
   // We should check whether the given babel node is a boolean type
   // - Maybe it's a `vineProp.withDefault`'s default value expression
@@ -188,7 +189,7 @@ export function checkForBoolean(param: {
         { vineFileCtx: vineCompFnCtx.fileCtx, vineCompFnCtx },
         {
           msg: `Failed to check boolean type of prop "${propName}". ${err}`,
-          location: babelNode.loc,
+          location: getNodeLocation(vineCompFnCtx.fileCtx, babelNode),
         },
       ),
     )

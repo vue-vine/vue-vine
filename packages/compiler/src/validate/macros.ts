@@ -4,7 +4,7 @@ import type {
   Identifier,
   Node,
   TSTypeLiteral,
-} from '@babel/types'
+} from '../ast'
 import type { BaseCountingMacroName, MacroCallRecord } from '../ast-collect'
 import type { MacroAssertCtx } from '../types'
 import type {
@@ -13,6 +13,7 @@ import type {
   MacroAssert,
 } from './shared'
 import {
+  getNodeLocation,
   isArrayExpression,
   isIdentifier,
   isStringLiteral,
@@ -20,7 +21,7 @@ import {
   isTemplateLiteral,
   isTSPropertySignature,
   isTSTypeLiteral,
-} from '@babel/types'
+} from '../ast'
 import {
   CAN_BE_CALLED_MULTI_TIMES_MACROS,
   SUPPORTED_CSS_LANGS,
@@ -49,7 +50,7 @@ function assertVineStyleUsage(
               ? 'can only'
               : 'must'
           } have one string argument'`,
-          location: macroCallee.loc,
+          location: getNodeLocation(vineFileCtx, macroCallee),
         },
       ),
     )
@@ -67,7 +68,7 @@ function assertVineStyleUsage(
           { vineFileCtx },
           {
             msg: 'vineStyle argument must be a plain string, template string interpolation is not allowed',
-            location: theOnlyArg.loc,
+            location: getNodeLocation(vineFileCtx, theOnlyArg),
           },
         ),
       )
@@ -85,7 +86,7 @@ function assertVineStyleUsage(
           { vineFileCtx },
           {
             msg: 'vineStyle CSS language only supports: `css`, `scss`, `sass`, `less`, `stylus` and `postcss`',
-            location: theOnlyArg.tag.loc,
+            location: getNodeLocation(vineFileCtx, theOnlyArg.tag),
           },
         ),
       )
@@ -98,7 +99,7 @@ function assertVineStyleUsage(
         { vineFileCtx },
         {
           msg: 'vineStyle\'s argument can only be string',
-          location: theOnlyArg.loc,
+          location: getNodeLocation(vineFileCtx, theOnlyArg),
         },
       ),
     )
@@ -132,7 +133,7 @@ function assertVineEmitsUsage(
           { vineFileCtx },
           {
             msg: '`vineEmits` macro must have a type parameter or an array of string for event names',
-            location: callArgs[0]?.loc,
+            location: getNodeLocation(vineFileCtx, callArgs[0]),
           },
         ),
       )
@@ -148,7 +149,7 @@ function assertVineEmitsUsage(
           { vineFileCtx },
           {
             msg: 'Vue Vine component function\'s vineEmits type must be object literal!',
-            location: theOnlyTypeParam?.loc,
+            location: getNodeLocation(vineFileCtx, theOnlyTypeParam),
           },
         ),
       )
@@ -163,7 +164,7 @@ function assertVineEmitsUsage(
           {
             msg: 'Vue Vine component function\'s vineEmits type must be object literal! '
               + 'And all properties\' key must be string literal or identifier',
-            location: theOnlyTypeParam?.loc,
+            location: getNodeLocation(vineFileCtx, theOnlyTypeParam),
           },
         ),
       )
@@ -233,7 +234,7 @@ export function validateMacrosUsage(
           { vineFileCtx },
           {
             msg: `Multiple \`${macroName}\` calls are not allowed inside Vine component function`,
-            location: lastRecord.node.loc,
+            location: getNodeLocation(vineFileCtx, lastRecord.node),
           },
         ),
       )

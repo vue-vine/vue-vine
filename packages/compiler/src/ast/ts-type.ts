@@ -1,6 +1,13 @@
-import type { CallExpression, Node, TSPropertySignature } from '@babel/types'
-import { isIdentifier, isStringLiteral } from '@babel/types'
-import { TS_NODE_TYPES } from '@vue/compiler-dom'
+import type { CallExpression, Node, TSPropertySignature } from './types'
+import {
+  isBigIntLiteral,
+  isBooleanLiteral,
+  isIdentifier,
+  isNullLiteral,
+  isNumericLiteral,
+  isStringLiteral,
+} from './guards'
+import { isTSWrapperNode } from './identifiers'
 
 export function getTSTypeLiteralPropertySignatureName(tsTypeLit: TSPropertySignature): string {
   return isIdentifier(tsTypeLit.key)
@@ -11,12 +18,10 @@ export function getTSTypeLiteralPropertySignatureName(tsTypeLit: TSPropertySigna
 }
 
 export function unwrapTSNode(node: Node): Node {
-  if (TS_NODE_TYPES.includes(node.type)) {
+  if (isTSWrapperNode(node)) {
     return unwrapTSNode((node as { expression: Node }).expression)
   }
-  else {
-    return node
-  }
+  return node
 }
 
 export function isStaticNode(node: Node): boolean {
@@ -30,14 +35,13 @@ export function isStaticNode(node: Node): boolean {
     case 'BinaryExpression': // 1 + 2
       return isStaticNode(node.left) && isStaticNode(node.right)
 
-    case 'ConditionalExpression': {
+    case 'ConditionalExpression':
       // 1 ? 2 : 3
       return (
         isStaticNode(node.test)
         && isStaticNode(node.consequent)
         && isStaticNode(node.alternate)
       )
-    }
 
     case 'SequenceExpression': // (1, 2)
     case 'TemplateLiteral': // `foo${1}`
@@ -46,12 +50,14 @@ export function isStaticNode(node: Node): boolean {
     case 'ParenthesizedExpression': // (1)
       return isStaticNode(node.expression)
 
-    case 'StringLiteral':
-    case 'NumericLiteral':
-    case 'BooleanLiteral':
-    case 'NullLiteral':
-    case 'BigIntLiteral':
-      return true
+    case 'Literal':
+      return (
+        isStringLiteral(node)
+        || isNumericLiteral(node)
+        || isBooleanLiteral(node)
+        || isNullLiteral(node)
+        || isBigIntLiteral(node)
+      )
   }
   return false
 }
@@ -72,7 +78,7 @@ export function isCallOf(
 }
 
 export function isLiteralNode(node: Node): boolean {
-  return node.type.endsWith('Literal')
+  return node.type === 'Literal' || node.type.endsWith('Literal')
 }
 
 export function canNeverBeRef(node: Node, userReactiveImport?: string): boolean {
@@ -96,33 +102,28 @@ export function canNeverBeRef(node: Node, userReactiveImport?: string): boolean 
         userReactiveImport,
       )
     default:
-      if (isLiteralNode(node)) {
-        return true
-      }
-      return false
+      return isLiteralNode(node)
   }
 }
 
 export function tryInferExpressionTSType(node: Node): string {
-  switch (node.type) {
-    case 'BooleanLiteral':
-      return 'boolean'
-    case 'NumericLiteral':
-      return 'number'
-    case 'BigIntLiteral':
-      return 'bigint'
-    case 'StringLiteral':
-      return 'string'
-    case 'NullLiteral':
-      return 'null'
-    case 'Identifier':
-      return (
-        node.name === 'undefined'
-          ? 'undefined'
-          : `typeof ${node.name}`
-      )
-
-    default:
-      return 'any' // Cannot infer
+  if (isBooleanLiteral(node)) {
+    return 'boolean'
   }
+  if (isNumericLiteral(node)) {
+    return 'number'
+  }
+  if (isBigIntLiteral(node)) {
+    return 'bigint'
+  }
+  if (isStringLiteral(node)) {
+    return 'string'
+  }
+  if (isNullLiteral(node)) {
+    return 'null'
+  }
+  if (isIdentifier(node)) {
+    return node.name === 'undefined' ? 'undefined' : `typeof ${node.name}`
+  }
+  return 'any'
 }

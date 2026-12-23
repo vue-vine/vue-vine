@@ -34,8 +34,6 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@babel/parser": "catalog:compiler",
-    "@babel/types": "catalog:compiler",
     "@vue/compiler-core": "catalog:vue-libs",
     "@vue/compiler-dom": "catalog:vue-libs",
     "@vue/compiler-ssr": "catalog:vue-libs",
@@ -47,6 +45,7 @@
     "lru-cache": "catalog:utils",
     "magic-string": "catalog:compiler",
     "merge-source-map": "catalog:compiler",
+    "oxc-parser": "catalog:compiler",
     "postcss": "catalog:compiler",
     "postcss-selector-parser": "catalog:compiler",
     "ts-morph": "catalog:compiler"

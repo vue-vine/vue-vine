@@ -6,8 +6,7 @@ const tsdownConfig: UserConfig = defineConfig({
     neverBundle: [
       'vite',
       'vite',
-      '@babel/types',
-      '@babel/parser',
+      'oxc-parser',
       'estree-walker',
       'magic-string',
       '@vue/compiler-dom',

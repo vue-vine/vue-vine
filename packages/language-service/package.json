@@ -61,7 +61,6 @@
     "muggle-string": "catalog:utils"
   },
   "devDependencies": {
-    "@babel/types": "catalog:compiler",
     "@types/node": "catalog:types",
     "@types/ws": "catalog:types",
     "vscode-uri": "catalog:vscode"

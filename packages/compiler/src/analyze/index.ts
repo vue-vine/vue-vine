@@ -1,30 +1,28 @@
 import type {
   ArrowFunctionExpression,
-  FunctionExpression,
+  FunctionNode,
   Identifier,
   Node,
   TaggedTemplateExpression,
-} from '@babel/types'
+} from '../ast'
 import type { VineCompFnAstCollection } from '../ast-collect'
 import type {
-  BabelFunctionNodeTypes,
   VineCompFnCtx,
   VineCompilerHooks,
   VineFileCtx,
   VineFnPickedInfo,
 } from '../types'
 import type { InternalAnalyzeCtx, InternalAnalyzeRunner, TopLevelBindingEntry } from './types'
-import {
-  isBlockStatement,
-  isExportDefaultDeclaration,
-} from '@babel/types'
-import { walkIdentifiers } from '@vue/compiler-dom'
 import hashId from 'hash-sum'
-import { getOrCollectFileAst } from '../ast-collect'
 import {
   getFunctionPickedInfos,
+  getNodeLocation,
+  isBlockStatement,
+  isExportDefaultDeclaration,
   isVineVaporTaggedTemplateString,
-} from '../babel-helpers/ast'
+  walkIdentifiers,
+} from '../ast'
+import { getOrCollectFileAst } from '../ast-collect'
 import { VineBindingTypes } from '../constants'
 import { vineWarn } from '../diagnostics'
 import { VinePropsDefinitionBy } from '../types'
@@ -76,13 +74,13 @@ function analyzeDifferentKindVineFunctionDecls(analyzeCtx: InternalAnalyzeCtx) {
  * Check if the function is a Vapor Vine component function.
  */
 function isVaporVineCompFn(
-  fnItselfNode: BabelFunctionNodeTypes | undefined,
+  fnItselfNode: FunctionNode | undefined,
   templateStringNode: TaggedTemplateExpression | undefined,
 ): boolean {
   // Check for `'use vapor'` directive in function body
   if (fnItselfNode && isBlockStatement(fnItselfNode.body)) {
-    const hasUseVaporDirective = fnItselfNode.body.directives?.some(
-      directive => directive.value.value === 'use vapor',
+    const hasUseVaporDirective = fnItselfNode.body.body.some(
+      stmt => stmt.type === 'ExpressionStatement' && 'directive' in stmt && stmt.directive === 'use vapor',
     )
     if (hasUseVaporDirective) {
       return true
@@ -199,7 +197,7 @@ function checkHoistedIdentifierReferences(
         vineCompilerHooks.onError(
           vineWarn({ vineFileCtx }, {
             msg: `Cannot reference "${id.name}" locally declared variables because it will be hoisted outside of component's setup() function.`,
-            location: id.loc,
+            location: getNodeLocation(vineFileCtx, id),
           }),
         )
       }
@@ -211,7 +209,7 @@ function checkHoistedIdentifierReferences(
     const allValidatorFnBodys = Object.entries(vineFnComp.props)
       .filter(([_, propMeta]) => Boolean(propMeta.validator))
       .map(([_, propMeta]) => (
-        propMeta.validator as (FunctionExpression | ArrowFunctionExpression | undefined)
+        propMeta.validator as (FunctionNode | ArrowFunctionExpression | undefined)
       )?.body)
 
     for (const validatorFnBody of allValidatorFnBodys) {

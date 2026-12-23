@@ -1,8 +1,15 @@
-import type { ExportNamedDeclaration, ImportDeclaration, Node } from '@babel/types'
 import type { SimpleExpressionNode } from '@vue/compiler-core'
+import type { ExportNamedDeclaration, ImportDeclaration, Node } from '../ast'
 import type { VineCompFnCtx, VineCompilerHooks, VineFileCtx } from '../types'
-import { isExportNamedDeclaration, isFunctionDeclaration, isIdentifier, isImportDeclaration, isImportDefaultSpecifier, isImportSpecifier } from '@babel/types'
-import { babelParse } from '../babel-helpers/parse'
+import {
+  isExportNamedDeclaration,
+  isFunctionDeclaration,
+  isIdentifier,
+  isImportDeclaration,
+  isImportDefaultSpecifier,
+  isImportSpecifier,
+  parseVineSource,
+} from '../ast'
 import { VineBindingTypes } from '../constants'
 import { vineErr } from '../diagnostics'
 import { appendToMapArray } from '../utils'
@@ -149,7 +156,7 @@ export function createSeparatedTemplateComposer(
         }
       }
 
-      const generatedCodeAst = babelParse(code)
+      const generatedCodeAst = parseVineSource(code)
 
       // Find all import statements and store specifiers
       saveImportSpecifier(
@@ -281,7 +288,7 @@ export function createInlineTemplateComposer(
 
       const { preamble, code } = compileResult
 
-      const preambleAst = babelParse(preamble)
+      const preambleAst = parseVineSource(preamble)
       // Find all import statements and store specifiers
       saveImportSpecifier(
         mergedImportsMap,

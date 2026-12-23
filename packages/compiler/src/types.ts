@@ -1,23 +1,3 @@
-import type { ParseResult, ParserOptions } from '@babel/parser'
-import type {
-  ArrowFunctionExpression,
-  CallExpression,
-  CommentBlock,
-  ExportNamedDeclaration,
-  File,
-  FunctionDeclaration,
-  FunctionExpression,
-  Identifier,
-  Node,
-  ObjectProperty,
-  ReturnStatement,
-  SourceLocation,
-  StringLiteral,
-  TaggedTemplateExpression,
-  TemplateLiteral,
-  TSType,
-  TSTypeLiteral,
-} from '@babel/types'
 import type {
   CompilerOptions,
   ConstantTypes,
@@ -27,10 +7,29 @@ import type {
 } from '@vue/compiler-dom'
 import type MagicString from 'magic-string'
 import type { Project, TypeChecker } from 'ts-morph'
+import type {
+  CallExpression,
+  Comment,
+  ExportNamedDeclaration,
+  FunctionNode,
+  FunctionParams,
+  Identifier,
+  Node,
+  PropertyKey,
+  ReturnStatement,
+  SourceLocation,
+  StringLiteral,
+  TaggedTemplateExpression,
+  TemplateLiteral,
+  TSType,
+  TSTypeLiteral,
+  VineAstRoot,
+  VineParseOptions,
+} from './ast'
 import type { BARE_CALL_MACROS, VINE_MACROS } from './constants'
 
 export type Nil = null | undefined
-export type VineBabelRoot = ParseResult<File>
+export type VineBabelRoot = VineAstRoot
 export type VINE_MACRO_NAMES = typeof VINE_MACROS[number]
 export type BARE_CALL_MACRO_NAMES = typeof BARE_CALL_MACROS[number]
 export type CountingMacros = Exclude<
@@ -55,11 +54,8 @@ export type VineProcessorLang = 'scss' | 'sass' | 'less' | 'stylus'
 export type VineStyleLang = 'css' | 'postcss' | VineProcessorLang
 export type VineTemplateBindings = Record<string, VueBindingTypes>
 
-export type BabelFunctionNodeTypes
-  = | FunctionDeclaration
-    | FunctionExpression
-    | ArrowFunctionExpression
-export type BabelFunctionParams = BabelFunctionNodeTypes['params']
+export type BabelFunctionNodeTypes = FunctionNode
+export type BabelFunctionParams = FunctionParams
 
 export type HMRCompFnsName = string | null
 export interface TsMorphCache {
@@ -143,7 +139,7 @@ export interface VineStyleMeta {
 export interface VinePropMacroInfo {
   macroCall: CallExpression
   identifier: Identifier
-  jsDocComments?: CommentBlock[]
+  jsDocComments?: Comment[]
 }
 
 export interface VinePropMeta {
@@ -159,7 +155,7 @@ export interface VinePropMeta {
   macroDeclaredIdentifier?: Identifier
   /** Whether the prop name needs to be quoted */
   nameNeedQuoted?: boolean
-  jsDocComments?: CommentBlock[]
+  jsDocComments?: Comment[]
 }
 
 export interface VineCompilerCtx {
@@ -180,7 +176,7 @@ export interface VineUserImport {
 
 export interface VineFileCtx {
   readonly fileId: string
-  readonly root: ParseResult<File>
+  readonly root: VineAstRoot
   readonly originCode: string
   readonly isCRLF: boolean
   /**
@@ -233,7 +229,7 @@ export interface VineExternalStyleFileCtx {
 }
 
 export interface VineDestructuredProp {
-  node: ObjectProperty['key']
+  node: PropertyKey | Identifier
   isRest: boolean
   alias?: string
   default?: Node
@@ -329,7 +325,7 @@ export interface VineFnPickedInfo {
 export interface VineCompileCtx {
   compilerHooks: VineCompilerHooks
   fileCtxCache?: VineFileCtx
-  babelParseOptions?: ParserOptions
+  parseOptions?: VineParseOptions
 }
 
 export interface VineValidatorCtx {

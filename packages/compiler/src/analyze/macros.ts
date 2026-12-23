@@ -8,11 +8,12 @@ import type {
   TSType,
   TSTypeAnnotation,
   TSTypeLiteral,
-} from '@babel/types'
+} from '../ast'
 import type { BaseCountingMacroName } from '../ast-collect'
 import type { MacrosInfoForVolar, Nil } from '../types'
 import type { InternalAnalyzeCtx, InternalAnalyzeRunner } from './types'
 import {
+  getTSTypeLiteralPropertySignatureName,
   isArrayExpression,
   isArrayPattern,
   isIdentifier,
@@ -20,8 +21,7 @@ import {
   isTSMethodSignature,
   isTSPropertySignature,
   isTSTypeLiteral,
-} from '@babel/types'
-import { getTSTypeLiteralPropertySignatureName } from '../babel-helpers/ast'
+} from '../ast'
 import { DEFAULT_MODEL_MODIFIERS_NAME, VineBindingTypes } from '../constants'
 
 function storeTheOnlyMacroCallArg(
@@ -143,11 +143,12 @@ export const analyzeVineSlots: InternalAnalyzeRunner = (
   const slotsTypeLiteralProps = (typeParam as TSTypeLiteral).members
   for (const prop of slotsTypeLiteralProps) {
     if (isTSPropertySignature(prop) && isIdentifier(prop.key)) {
-      const fnFirstParamType
-        = ((prop.typeAnnotation?.typeAnnotation as TSFunctionType | Nil)
-          ?.params?.[0]
-          ?.typeAnnotation as TSTypeAnnotation)
-          ?.typeAnnotation as TSTypeLiteral
+      const firstParam = (prop.typeAnnotation?.typeAnnotation as TSFunctionType | Nil)?.params?.[0]
+      const fnFirstParamType = (
+        firstParam && 'typeAnnotation' in firstParam
+          ? (firstParam.typeAnnotation as TSTypeAnnotation | Nil)?.typeAnnotation
+          : undefined
+      ) as TSTypeLiteral | undefined
 
       if (fnFirstParamType) {
         vineCompFnCtx.slots[prop.key.name] = {
@@ -156,12 +157,17 @@ export const analyzeVineSlots: InternalAnalyzeRunner = (
       }
     }
     else if (isTSMethodSignature(prop) && isIdentifier(prop.key)) {
-      const fnFirstParamType
-        = (prop.params[0]!.typeAnnotation as TSTypeAnnotation)
-          .typeAnnotation as TSTypeLiteral
+      const firstParam = prop.params[0]
+      const fnFirstParamType = (
+        firstParam && 'typeAnnotation' in firstParam
+          ? (firstParam.typeAnnotation as TSTypeAnnotation | Nil)?.typeAnnotation
+          : undefined
+      ) as TSTypeLiteral | undefined
 
-      vineCompFnCtx.slots[prop.key.name] = {
-        props: fnFirstParamType,
+      if (fnFirstParamType) {
+        vineCompFnCtx.slots[prop.key.name] = {
+          props: fnFirstParamType,
+        }
       }
     }
   }

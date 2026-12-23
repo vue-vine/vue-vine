@@ -1,12 +1,13 @@
-import type { Node } from '@babel/types'
+import type { Node } from '../ast'
 import type { VineCompFnAstCollection, VineFileAstCollection } from '../ast-collect'
 import type { VineCompilerHooks, VineFileCtx } from '../types'
 import type { InternalVineValidatorCtx, VineValidator } from './shared'
-import { getOrCollectFileAst } from '../ast-collect'
 import {
   getFunctionPickedInfos,
+  getNodeLocation,
   isTagTemplateStringContainsInterpolation,
-} from '../babel-helpers/ast'
+} from '../ast'
+import { getOrCollectFileAst } from '../ast-collect'
 import { vineErr } from '../diagnostics'
 import { validateMacrosUsage } from './macros'
 import { validateVineModel } from './model'
@@ -26,7 +27,7 @@ function validateNoOutsideMacroCalls(
         { vineFileCtx },
         {
           msg: 'Vine macro calls must be inside Vue Vine component function!',
-          location: node.loc,
+          location: getNodeLocation(vineFileCtx, node),
         },
       ),
     )
@@ -54,7 +55,7 @@ function validateVineTemplateStringUsage(
           { vineFileCtx },
           {
             msg: 'Multiple vine tagged template are not allowed inside Vine component function',
-            location: node.loc,
+            location: getNodeLocation(vineFileCtx, node),
           },
         ),
       )
@@ -66,7 +67,7 @@ function validateVineTemplateStringUsage(
           { vineFileCtx },
           {
             msg: 'Vine template string are not allowed to contain interpolation!',
-            location: node.loc,
+            location: getNodeLocation(vineFileCtx, node),
           },
         ),
       )
@@ -125,7 +126,7 @@ export function validateVine(
 ): boolean {
   const fileAstCollection = getOrCollectFileAst(vineFileCtx, vineCompFnDecls)
   const findValidateError = createVineValidator(compilerHooks, vineFileCtx, vineCompFnDecls, fileAstCollection)
-  if (findValidateError(validatesFromRoot, vineFileCtx.root)) {
+  if (findValidateError(validatesFromRoot, vineFileCtx.root.program)) {
     return false
   }
 

@@ -2,7 +2,7 @@ import type {
   CallExpression,
   Identifier,
   Node,
-} from '@babel/types'
+} from '../ast'
 import type {
   MacroCallRecord,
   VineCompFnAstCollection,
@@ -14,10 +14,11 @@ import type {
   VineValidatorCtx,
 } from '../types'
 import {
+  getNodeLocation,
+  getVineMacroCalleeName,
   isIdentifier,
   isObjectExpression,
-} from '@babel/types'
-import { getVineMacroCalleeName } from '../babel-helpers/ast'
+} from '../ast'
 import { vineErr } from '../diagnostics'
 
 export interface InternalVineValidatorCtx extends VineValidatorCtx {
@@ -62,7 +63,7 @@ export function assertMacroCallMustBeBare(
         { vineFileCtx },
         {
           msg: errMsg,
-          location: macroCallNode.loc,
+          location: getNodeLocation(vineFileCtx, macroCallNode),
         },
       ),
     )
@@ -88,7 +89,7 @@ export function assertMacroCanOnlyHaveOneObjLiteralArg(
           { vineFileCtx },
           {
             msg: errMsg,
-            location: theOnlyArg.loc,
+            location: getNodeLocation(vineFileCtx, theOnlyArg),
           },
         ),
       )
@@ -101,7 +102,7 @@ export function assertMacroCanOnlyHaveOneObjLiteralArg(
         { vineFileCtx },
         {
           msg: errMsg,
-          location: macroCallee.loc,
+          location: getNodeLocation(vineFileCtx, macroCallee),
         },
       ),
     )
@@ -127,7 +128,7 @@ export function assertMacroCanOnlyHaveOneTypeParam(
         { vineFileCtx },
         {
           msg: errMsg,
-          location: macroCallNode.callee.loc,
+          location: getNodeLocation(vineFileCtx, macroCallNode.callee),
         },
       ),
     )
@@ -151,7 +152,7 @@ export function assertMacroVariableDeclarationMustBeIdentifier(
           { vineFileCtx },
           {
             msg: `the declaration of macro \`${macroName}\` call must be an identifier`,
-            location: varDeclThatMayBeInsideNode.id.loc,
+            location: getNodeLocation(vineFileCtx, varDeclThatMayBeInsideNode.id),
           },
         ),
       )
@@ -164,7 +165,7 @@ export function assertMacroVariableDeclarationMustBeIdentifier(
         { vineFileCtx },
         {
           msg: `the declaration of \`${macroName}\` macro call must be inside a variable declaration`,
-          location: macroCallNode.loc,
+          location: getNodeLocation(vineFileCtx, macroCallNode),
         },
       ),
     )
