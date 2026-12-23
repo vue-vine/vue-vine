@@ -277,13 +277,18 @@ function createVinePlugin(options: VineCompilerOptions = {}): PluginOption {
       // - If the updating file is not a .vine.ts file, then don't need to use ts-morph
       try {
         if (tsMorphCache && isTsFileRegex.test(ctx.file)) {
-          // Update the source file in the project to reflect the latest changes
+          // Update the source file in the project to reflect the latest changes.
+          // `.vine` files are mirrored in ts-morph under `${fileId}.ts`.
           const { project } = tsMorphCache
-          let sourceFile = project.getSourceFile(ctx.file)
+          const isRawVineFile = ctx.file.endsWith('.vine')
+          const virtualFileId = isRawVineFile ? `${ctx.file}.ts` : ctx.file
+          let sourceFile = project.getSourceFile(virtualFileId)
 
           if (!sourceFile) {
             // Handle new files: add them to the ts-morph project
-            sourceFile = project.addSourceFileAtPath(ctx.file)
+            sourceFile = isRawVineFile
+              ? project.createSourceFile(virtualFileId, await ctx.read(), { overwrite: true })
+              : project.addSourceFileAtPath(ctx.file)
 
             // Ensure the new file is also in Vite's module graph
             const moduleNode = ctx.server.moduleGraph.getModuleById(ctx.file)

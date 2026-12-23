@@ -5,6 +5,8 @@ import { consola } from 'consola'
 import { colorize } from 'consola/utils'
 import { VineVitePlugin } from 'vue-vine/vite'
 
+const VINE_EXT_RE = /\.vine$/
+
 // Module options TypeScript interface definition
 export interface ModuleOptions {
   // ...
@@ -18,7 +20,7 @@ function addPages(pages: NuxtPage[]) {
   const count = { sfc: 0, vine: 0 }
   for (const page of pages) {
     if (page.file?.endsWith('.vine') || page.file?.endsWith('.vine.ts')) {
-      page.path = page.path.replace(/\.vine$/, '')
+      page.path = page.path.replace(VINE_EXT_RE, '')
       page.path = page.path === '/index' ? '/' : page.path
 
       count.vine += 1

@@ -1,6 +1,7 @@
 .vscode/**
 .vscode-test/**
 src/**
+grammar/**
 .gitignore
 .yarnrc
 vsc-extension-quickstart.md
