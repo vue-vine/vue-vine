@@ -2,7 +2,7 @@ import type { EnvironmentConfig, RsbuildPlugin } from '@rsbuild/core'
 import type { VineCompilerOptions } from '@vue-vine/compiler'
 
 const RE_VINE_STYLE = /vine-style/
-const RE_VINE_TS = /\.vine\.ts$/
+const RE_VINE_TS = /\.vine(?:\.ts)?$/
 const RE_VUE_JS = /\.vue.js$/
 
 export interface VineRsbuildPluginOptions {
@@ -75,7 +75,7 @@ export function pluginVueVine(
                 rule.exclude = [RE_VINE_TS]
               }
               else if (Array.isArray(rule.exclude)) {
-                if (!rule.exclude.some(e => e instanceof RegExp && e.source === '\\.vine\\.ts$')) {
+                if (!rule.exclude.some(e => e instanceof RegExp && e.source === RE_VINE_TS.source)) {
                   rule.exclude.push(RE_VINE_TS)
                 }
               }

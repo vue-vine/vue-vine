@@ -64,7 +64,7 @@ export function createVineFoldingRangesPlugin(
     create(context) {
       return {
         provideFoldingRanges(document, token) {
-          if (document.languageId !== 'typescript' && document.languageId !== 'ts') {
+          if (document.languageId !== 'typescript' && document.languageId !== 'ts' && document.languageId !== 'vine') {
             return
           }
 

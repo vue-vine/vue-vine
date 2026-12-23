@@ -57,7 +57,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<LabsIn
     },
   }
   const clientOptions: lsp.LanguageClientOptions = {
-    documentSelector: [{ language: 'typescript' }],
+    documentSelector: [
+      { language: 'typescript' },
+      { language: 'vine' },
+    ],
     initializationOptions,
   }
   const outputChannelName = 'Vue Vine Extension'
@@ -91,7 +94,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<LabsIn
   outputChannel.appendLine(`${getLogTimeLabel()} - Vine language server started`)
 
   // support for auto close tag
-  activateAutoInsertion(['typescript'], client)
+  activateAutoInsertion(['typescript', 'vine'], client)
 
   const labsInfo = createLabsInfo()
   labsInfo.addLanguageClient(client)
