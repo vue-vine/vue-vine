@@ -1,0 +1,11 @@
+/* eslint-disable eslint-comments/no-unlimited-disable */
+/* eslint-disable */
+// @ts-nocheck
+
+export default function AboutPage() {
+  return vine`
+    <section class="vine-about-page">
+      <h1>Vine About Page</h1>
+    </section>
+  `
+}

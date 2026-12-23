@@ -1,0 +1,14 @@
+/* eslint-disable eslint-comments/no-unlimited-disable */
+/* eslint-disable */
+// @ts-nocheck
+
+export default function IndexPage() {
+  const title = computed(() => 'Vine Index Page')
+
+  return vine`
+    <section class="vine-index-page">
+      <h1>{{ title }}</h1>
+      <AutoBadge label="auto-from-vine-page" />
+    </section>
+  `
+}

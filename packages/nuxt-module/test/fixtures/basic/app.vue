@@ -5,4 +5,6 @@ import { VineTest } from './test.vine'
 <template>
   <div>basic</div>
   <VineTest />
+  <AutoBadge label="auto-from-sfc" />
+  <NuxtPage />
 </template>
