@@ -815,15 +815,13 @@ export function generateVineFactory(
   // For Rspack: createRecord is called in file-level HMR code (runtime adapter)
   const adapter = compilerHooks.getCompilerCtx().options.runtimeAdapter
   if (isDev && (!adapter || adapter.name === 'vite')) {
-    ms.appendRight(
-      ms.length(),
+    ms.append(
       `\n\ntypeof __VUE_HMR_RUNTIME__ !== "undefined" && __VUE_HMR_RUNTIME__.createRecord(${tempVarName}.__hmrId, ${tempVarName});\n`,
     )
   }
 
   if (vineCompFnCtx.isExportDefault) {
-    ms.appendRight(
-      ms.length(),
+    ms.append(
       `\n\nexport default ${tempVarName};\n\n`,
     )
   }

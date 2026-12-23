@@ -90,10 +90,7 @@ export default function vineRspackLoader(
         isDev: isDevelopment,
       })
       if (hmrCode) {
-        vineFileCtx.fileMagicCode.appendRight(
-          vineFileCtx.fileMagicCode.length(),
-          hmrCode,
-        )
+        vineFileCtx.fileMagicCode.append(hmrCode)
       }
     }
   }

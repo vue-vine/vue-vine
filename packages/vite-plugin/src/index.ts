@@ -92,10 +92,7 @@ function createVinePlugin(options: VineCompilerOptions = {}): PluginOption {
         isDev,
       })
       if (hmrCode) {
-        vineFileCtx.fileMagicCode.appendRight(
-          vineFileCtx.fileMagicCode.length(),
-          hmrCode,
-        )
+        vineFileCtx.fileMagicCode.append(hmrCode)
       }
     }
 
