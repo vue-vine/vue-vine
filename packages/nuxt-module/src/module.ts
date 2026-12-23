@@ -7,8 +7,8 @@ import { consola } from 'consola'
 import { colorize } from 'consola/utils'
 import { VineVitePlugin } from 'vue-vine/vite'
 
-const VINE_EXT_RE = /\.vine$/
-const VINE_FILE_RE = /\.vine(?:\.ts)?$/
+const VINE_FILE_RE = /\.vine$/
+const LEGACY_VINE_TS_RE = /\.vine\.ts$/
 
 const VINE_CONTENT_MAPPER_PACKAGE = '@vue-vine/content-mapper'
 
@@ -31,25 +31,17 @@ function plur(count: number, plural: string, singular: string = '') {
   return count <= 1 ? singular : plural
 }
 
-function normalizeVinePages(
+function collectVinePages(
   pages: NuxtPage[],
   count: { sfc: number, vine: number },
-  isNested = false,
 ) {
   for (const page of pages) {
+    if (page.file && LEGACY_VINE_TS_RE.test(page.file)) {
+      throw new Error(
+        `[Vue Vine v2] ".vine.ts" is no longer supported in Vue Vine 2.0 (TypeScript 7.1 Content Mappers reject extensions ending in ".ts"). Please rename "${page.file}" to ".vine" or stay on vue-vine@1.7.x.`,
+      )
+    }
     if (page.file && VINE_FILE_RE.test(page.file)) {
-      if (VINE_EXT_RE.test(page.path)) {
-        page.path = page.path.replace(VINE_EXT_RE, '')
-        if (!isNested && page.path === '/index') {
-          page.path = '/'
-        }
-        else if (isNested && page.path === 'index') {
-          page.path = ''
-        }
-      }
-      if (page.name && VINE_EXT_RE.test(page.name)) {
-        page.name = page.name.replace(VINE_EXT_RE, '')
-      }
       count.vine += 1
     }
     else if (page.file?.endsWith('.vue')) {
@@ -57,14 +49,14 @@ function normalizeVinePages(
     }
 
     if (page.children?.length) {
-      normalizeVinePages(page.children, count, true)
+      collectVinePages(page.children, count)
     }
   }
 }
 
 function addPages(pages: NuxtPage[]) {
   const count = { sfc: 0, vine: 0 }
-  normalizeVinePages(pages, count)
+  collectVinePages(pages, count)
 
   if (count.vine > 0) {
     consola.success(`
