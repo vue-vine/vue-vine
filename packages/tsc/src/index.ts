@@ -23,10 +23,10 @@ export function run(): void {
     ? typescriptRequire.resolve('@typescript/old/lib/tsc.js')
     : tscShim
   const main = () => {
-    // Type check for `.vine.ts` files
+    // Type check for `.vine` files
     runTsc(
       tscSdk,
-      ['.vine.ts', '.vue'],
+      ['.vine', '.vue'],
       (ts, runTscOptions) => {
         const languagePlugins: LanguagePlugin[] = []
         const { configFilePath } = runTscOptions.options

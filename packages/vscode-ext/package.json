@@ -18,8 +18,8 @@
     "vscode": "^1.84.0"
   },
   "activationEvents": [
-    "onLanguage:typescript",
-    "onLanguage:vine"
+    "onLanguage:vine",
+    "workspaceContains:**/*.vine"
   ],
   "contributes": {
     "languages": [
@@ -96,7 +96,6 @@
           "source.ts": "typescript"
         },
         "injectTo": [
-          "source.ts",
           "source.vine"
         ]
       }
@@ -108,10 +107,6 @@
       }
     ],
     "snippets": [
-      {
-        "language": "typescript",
-        "path": "./snippets/vine-snippets.code-snippets"
-      },
       {
         "language": "vine",
         "path": "./snippets/vine-snippets.code-snippets"

@@ -68,7 +68,7 @@ export function createVueVineLanguagePlugin(
           : uriOrFileName // Must be a posix path
       )
       if (
-        (moduleId.endsWith('.vine.ts') || moduleId.endsWith('.vine'))
+        moduleId.endsWith('.vine')
         && !moduleId.includes('volar_virtual_code')
         && (langaugeId === 'typescript' || langaugeId === 'vine')
       ) {

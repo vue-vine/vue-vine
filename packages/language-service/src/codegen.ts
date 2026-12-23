@@ -103,34 +103,34 @@ export class CodeGenerator {
       yield '\n'
     }
 
-    yield '  context: {'
+    yield '  context: {\n'
+    yield indent
 
     const hasSlots = vineCompFn.macrosInfoForVolar.some(m => m.macroType === 'vineSlots')
     const hasExpose = !!vineCompFn.expose
 
-    if (hasSlots || hasExpose) {
+    yield 'emit: {},'
+
+    if (hasSlots) {
+      yield `\n${indent}`
+      yield* generateContextSlots(this, vineCompFn, tabNum)
+    }
+    else {
+      yield `\n${indent}slots?: Record<string, any>,`
+    }
+
+    if (hasExpose) {
+      yield `\n${indent}`
+      yield 'expose: __VLS_VINE.PickComponentExpose<typeof '
+      yield vineCompFn.fnName
+      yield '>,'
+    }
+
+    if (lineWrapAtStart) {
+      yield '\n  \n'
+    }
+    else {
       yield '\n'
-      yield indent
-
-      if (hasSlots) {
-        yield* generateContextSlots(this, vineCompFn, tabNum)
-      }
-
-      if (hasExpose) {
-        if (hasSlots) {
-          yield `\n${indent}`
-        }
-        yield 'expose: __VLS_VINE.PickComponentExpose<typeof '
-        yield vineCompFn.fnName
-        yield '>,'
-      }
-
-      if (lineWrapAtStart) {
-        yield '\n  \n'
-      }
-      else {
-        yield '\n'
-      }
     }
 
     yield '}\n'

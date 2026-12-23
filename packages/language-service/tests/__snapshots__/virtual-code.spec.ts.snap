@@ -8,7 +8,11 @@ import * as __VLS_VINE from 'vue-vine/internals';
 type __VLS_VINE_SampleCustomElement_props__ = {}
 export const SampleCustomElement = __VLS_VINE.AsCustomElement(function (
   props: __VLS_VINE.VineComponentCommonProps & __VLS_VINE_SampleCustomElement_props__,
-  context: {}
+  context: {
+  emit: {},
+  slots?: Record<string, any>,
+  
+}
 ) {
   
 type SampleCustomElement_Props = Parameters<typeof SampleCustomElement>[0];
@@ -77,7 +81,10 @@ return vine\`\` as any as __VLS_VINE.VueVineComponent;
 
 // eslint-disable-next-line antfu/top-level-function
 export const AnotherCustomElement = __VLS_VINE.AsCustomElement((
-  props: __VLS_VINE.VineComponentCommonProps & { foo: string },  context: {}
+  props: __VLS_VINE.VineComponentCommonProps & { foo: string },  context: {
+  emit: {},
+  slots?: Record<string, any>,
+}
 ,
 ) => {
   
@@ -124,7 +131,11 @@ type __VLS_VINE_TestCustomElement_props__ = {}
 
 export function TestCustomElement(
   props: __VLS_VINE.VineComponentCommonProps & __VLS_VINE_TestCustomElement_props__,
-  context: {}
+  context: {
+  emit: {},
+  slots?: Record<string, any>,
+  
+}
 ) {
   
 type TestCustomElement_Props = Parameters<typeof TestCustomElement>[0];
@@ -209,7 +220,10 @@ export function TestPropsWithEmits(props: __VLS_VINE.VineComponentCommonProps & 
   name: string
   age?: number
 } & {    onSubmit?: __VLS_VINE_TestPropsWithEmits_emits__['submit'],     onCancel?: __VLS_VINE_TestPropsWithEmits_emits__['cancel']
-},  context: {}
+},  context: {
+  emit: {},
+  slots?: Record<string, any>,
+}
 ) {
   
 type TestPropsWithEmits_Props = Parameters<typeof TestPropsWithEmits>[0];
@@ -276,7 +290,11 @@ type __VLS_VINE_TestParent_props__ = {}
 
 export function TestParent(
   props: __VLS_VINE.VineComponentCommonProps & __VLS_VINE_TestParent_props__,
-  context: {}
+  context: {
+  emit: {},
+  slots?: Record<string, any>,
+  
+}
 ) {
   
 type TestParent_Props = Parameters<typeof TestParent>[0];
@@ -370,7 +388,11 @@ import { useTemplateRef } from 'vue'
 type __VLS_VINE_TestUseTemplateRefVirtualCode_props__ = {}
 export function TestUseTemplateRefVirtualCode(
   props: __VLS_VINE.VineComponentCommonProps & __VLS_VINE_TestUseTemplateRefVirtualCode_props__,
-  context: {}
+  context: {
+  emit: {},
+  slots?: Record<string, any>,
+  
+}
 ) {
   
 type TestUseTemplateRefVirtualCode_Props = Parameters<typeof TestUseTemplateRefVirtualCode>[0];
@@ -436,7 +458,11 @@ import { ref } from 'vue'
 type __VLS_VINE_VirtualDOMComp_props__ = {}
 function VirtualDOMComp(
   props: __VLS_VINE.VineComponentCommonProps & __VLS_VINE_VirtualDOMComp_props__,
-  context: {}
+  context: {
+  emit: {},
+  slots?: Record<string, any>,
+  
+}
 ) {
   
 type VirtualDOMComp_Props = Parameters<typeof VirtualDOMComp>[0];
@@ -503,7 +529,11 @@ type __VLS_VINE_TestVaporComp_props__ = {}
 
 function TestVaporComp(
   props: __VLS_VINE.VineComponentCommonProps & __VLS_VINE_TestVaporComp_props__,
-  context: {}
+  context: {
+  emit: {},
+  slots?: Record<string, any>,
+  
+}
 ) {
   
 type TestVaporComp_Props = Parameters<typeof TestVaporComp>[0];
@@ -593,7 +623,11 @@ type __VLS_VINE_TestAnotherVaporComp_props__ = {}
 
 function TestAnotherVaporComp(
   props: __VLS_VINE.VineComponentCommonProps & __VLS_VINE_TestAnotherVaporComp_props__,
-  context: {}
+  context: {
+  emit: {},
+  slots?: Record<string, any>,
+  
+}
 ) {
   'use vapor'
 
@@ -659,7 +693,11 @@ type __VLS_VINE_VaporTestContainer_props__ = {}
 
 export function VaporTestContainer(
   props: __VLS_VINE.VineComponentCommonProps & __VLS_VINE_VaporTestContainer_props__,
-  context: {}
+  context: {
+  emit: {},
+  slots?: Record<string, any>,
+  
+}
 ) {
   
 type VaporTestContainer_Props = Parameters<typeof VaporTestContainer>[0];
@@ -751,7 +789,11 @@ export function SimpleInput(
   props: __VLS_VINE.VineComponentCommonProps & __VLS_VINE_SimpleInput_props__ & {
     'onUpdate:modelValue'?: __VLS_VINE_SimpleInput_emits__['update:modelValue']
 } & __VLS_VINE_SimpleInput_models__,
-  context: {}
+  context: {
+  emit: {},
+  slots?: Record<string, any>,
+  
+}
 ) {
   
 type SimpleInput_Props = Parameters<typeof SimpleInput>[0];
@@ -814,7 +856,11 @@ export function NamedModelInput(
   props: __VLS_VINE.VineComponentCommonProps & __VLS_VINE_NamedModelInput_props__ & {
     'onUpdate:special'?: __VLS_VINE_NamedModelInput_emits__['update:special']
 } & __VLS_VINE_NamedModelInput_models__,
-  context: {}
+  context: {
+  emit: {},
+  slots?: Record<string, any>,
+  
+}
 ) {
   
 type NamedModelInput_Props = Parameters<typeof NamedModelInput>[0];
@@ -878,7 +924,11 @@ export function AccessorModelInput(
   props: __VLS_VINE.VineComponentCommonProps & __VLS_VINE_AccessorModelInput_props__ & {
     'onUpdate:modelValue'?: __VLS_VINE_AccessorModelInput_emits__['update:modelValue']
 } & __VLS_VINE_AccessorModelInput_models__,
-  context: {}
+  context: {
+  emit: {},
+  slots?: Record<string, any>,
+  
+}
 ) {
   
 type AccessorModelInput_Props = Parameters<typeof AccessorModelInput>[0];
@@ -945,7 +995,11 @@ type __VLS_VINE_TestVineModel_props__ = {}
 
 export function TestVineModel(
   props: __VLS_VINE.VineComponentCommonProps & __VLS_VINE_TestVineModel_props__,
-  context: {}
+  context: {
+  emit: {},
+  slots?: Record<string, any>,
+  
+}
 ) {
   
 type TestVineModel_Props = Parameters<typeof TestVineModel>[0];

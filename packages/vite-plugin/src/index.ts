@@ -26,12 +26,14 @@ import { parseQuery } from './parse-query'
 type TsMorphCache = ReturnType<Required<VineCompilerHooks>['getTsMorph']>
 
 const isTsFileRegex = /(?:\.[cm]?tsx?|\.vine)$/
-const RE_VINE_TS = /\.vine(?:\.ts)?$/
+const RE_VINE = /\.vine$/
+const RE_LEGACY_VINE_TS = /\.vine\.ts$/
 const RE_VINE_ID = /\.vine(?:\.ts)?(?:\?|$)/
 const RE_VINE_STYLE_QUERY = /[?&]type=vine-style(?:-external)?(?:&|$)/
+const LEGACY_VINE_TS_ERROR = '[Vue Vine v2] ".vine.ts" is no longer supported in Vue Vine 2.0 (TypeScript 7.1 Content Mappers reject extensions ending in ".ts"). Please rename your files to ".vine" or stay on vue-vine@1.7.x.'
 
 function isVineFile(filePath: string): boolean {
-  return RE_VINE_TS.test(filePath)
+  return RE_VINE.test(filePath)
 }
 
 function createVinePlugin(options: VineCompilerOptions = {}): PluginOption {
@@ -102,7 +104,7 @@ function createVinePlugin(options: VineCompilerOptions = {}): PluginOption {
       }
     }
 
-    // Since we skipped using vite:esbuild built-in plugin to transform .vine.ts files,
+    // Since we skipped using vite:esbuild built-in plugin to transform .vine files,
     // we need to transform them manually here.
     if (vite.rolldownVersion) {
       const transformResult = await vite.transformWithOxc(
@@ -170,7 +172,7 @@ function createVinePlugin(options: VineCompilerOptions = {}): PluginOption {
       const existing = config.oxc.exclude
       config.oxc.exclude = [
         ...(existing ? (Array.isArray(existing) ? existing : [existing]) : []),
-        RE_VINE_TS,
+        RE_VINE,
       ]
 
       return config
@@ -203,13 +205,11 @@ function createVinePlugin(options: VineCompilerOptions = {}): PluginOption {
       async handler(id) {
         const { filePath, query } = parseQuery(id)
         if (query.type === QUERY_TYPE_STYLE && query.scopeId) {
-          const fullFileId = compilerCtx.fileCtxMap.has(`${filePath}.vine.ts`)
-            ? `${filePath}.vine.ts`
-            : compilerCtx.fileCtxMap.has(`${filePath}.vine`)
-              ? `${filePath}.vine`
-              : compilerCtx.fileCtxMap.has(filePath)
-                ? filePath
-                : `${filePath}.vine.ts`
+          const fullFileId = compilerCtx.fileCtxMap.has(`${filePath}.vine`)
+            ? `${filePath}.vine`
+            : compilerCtx.fileCtxMap.has(filePath)
+              ? filePath
+              : `${filePath}.vine`
           const styleSource = compilerCtx.fileCtxMap
             .get(fullFileId)
             ?.styleDefine
@@ -250,10 +250,20 @@ function createVinePlugin(options: VineCompilerOptions = {}): PluginOption {
         const ssr = opt?.ssr === true
         const { filePath, query } = parseQuery(fileId)
         if (
-          !isVineFile(filePath)
-          || query.type === QUERY_TYPE_STYLE
+          query.type === QUERY_TYPE_STYLE
           || query.type === QUERY_TYPE_STYLE_EXTERNAL
         ) {
+          return
+        }
+
+        if (RE_LEGACY_VINE_TS.test(filePath)) {
+          if (typeof this?.error === 'function') {
+            this.error(LEGACY_VINE_TS_ERROR)
+          }
+          throw new Error(LEGACY_VINE_TS_ERROR)
+        }
+
+        if (!isVineFile(filePath)) {
           return
         }
 
@@ -274,7 +284,7 @@ function createVinePlugin(options: VineCompilerOptions = {}): PluginOption {
     async handleHotUpdate(ctx: HmrContext) {
       // - Before executing HMR, TypeScript project (by ts-morph) should be updated
       //   to make sure the latest type information is available
-      // - If the updating file is not a .vine.ts file, then don't need to use ts-morph
+      // - If the updating file is not a TypeScript or .vine file, then don't need to use ts-morph
       try {
         if (tsMorphCache && isTsFileRegex.test(ctx.file)) {
           // Update the source file in the project to reflect the latest changes.

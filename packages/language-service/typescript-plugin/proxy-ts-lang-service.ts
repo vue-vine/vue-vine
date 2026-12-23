@@ -110,7 +110,6 @@ function vineGetDefinitionAndBoundSpan(
     for (const definition of result.definitions) {
       if (
         definition.fileName.endsWith('.vue')
-        || definition.fileName.endsWith('.vine.ts')
         || definition.fileName.endsWith('.vine')
       ) {
         continue

@@ -2,7 +2,7 @@ import type { EnvironmentConfig, RsbuildPlugin } from '@rsbuild/core'
 import type { VineCompilerOptions } from '@vue-vine/compiler'
 
 const RE_VINE_STYLE = /vine-style/
-const RE_VINE_TS = /\.vine(?:\.ts)?$/
+const RE_VINE = /\.vine$/
 const RE_VUE_JS = /\.vue.js$/
 
 export interface VineRsbuildPluginOptions {
@@ -44,7 +44,7 @@ export function pluginVueVine(
           config.module.rules = []
         }
 
-        // Exclude .vine.ts files and vine-style from other rules to prevent double processing
+        // Exclude .vine files and vine-style from other rules to prevent double processing
         for (const rule of config.module.rules) {
           if (rule && typeof rule === 'object' && 'test' in rule) {
             // Exclude vine-style queries from CSS rules
@@ -68,19 +68,19 @@ export function pluginVueVine(
               }
             }
 
-            // Exclude .vine.ts files and vine-style queries from TypeScript/JavaScript rules
+            // Exclude .vine files and vine-style queries from TypeScript/JavaScript rules
             if (rule.test instanceof RegExp && (rule.test.test('.ts') || rule.test.test('.js'))) {
-              // Exclude .vine.ts files from being processed by default TS rules
+              // Exclude .vine files from being processed by default TS rules
               if (!rule.exclude) {
-                rule.exclude = [RE_VINE_TS]
+                rule.exclude = [RE_VINE]
               }
               else if (Array.isArray(rule.exclude)) {
-                if (!rule.exclude.some(e => e instanceof RegExp && e.source === RE_VINE_TS.source)) {
-                  rule.exclude.push(RE_VINE_TS)
+                if (!rule.exclude.some(e => e instanceof RegExp && e.source === RE_VINE.source)) {
+                  rule.exclude.push(RE_VINE)
                 }
               }
               else if (rule.exclude instanceof RegExp) {
-                rule.exclude = [rule.exclude, RE_VINE_TS]
+                rule.exclude = [rule.exclude, RE_VINE]
               }
 
               // Also exclude vine-style queries
@@ -117,12 +117,12 @@ export function pluginVueVine(
           type: 'css',
         })
 
-        // Add processing rules for .vine.ts files
+        // Add processing rules for .vine files
         // Loaders execute from right to left (bottom to top):
         // 1. @vue-vine/rspack-loader: Transform Vine components to TypeScript
         // 2. builtin:swc-loader: Transform TypeScript to JavaScript
         config.module.rules.unshift({
-          test: RE_VINE_TS,
+          test: RE_VINE,
           resourceQuery: { not: [RE_VINE_STYLE] },
           use: [
             {

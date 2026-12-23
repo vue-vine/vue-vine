@@ -56,7 +56,6 @@ export async function activate(context: vscode.ExtensionContext): Promise<LabsIn
   }
   const clientOptions: lsp.LanguageClientOptions = {
     documentSelector: [
-      { language: 'typescript' },
       { language: 'vine' },
     ],
     initializationOptions,
@@ -96,7 +95,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<LabsIn
   await registerTsContentMappers(context, outputChannel)
 
   // support for auto close tag
-  activateAutoInsertion(['typescript', 'vine'], client)
+  activateAutoInsertion(['vine'], client)
 
   const labsInfo = createLabsInfo()
   labsInfo.addLanguageClient(client)

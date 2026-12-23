@@ -26,7 +26,7 @@ export function useVineExtensionViewFeatures(
   })
 
   // Register a button in the bottom of the window,
-  // only show when the active file is .vine.ts or .vine
+  // only show when the active file is .vine
   const statusBarItem = useStatusBarItem({
     text: 'Restart Vine server',
     command: 'vine.action.restartServer',
@@ -37,7 +37,7 @@ export function useVineExtensionViewFeatures(
   const visibleEditor = useVisibleTextEditors()
   watchEffect(() => {
     const isStatusBarVisible = visibleEditor.value.some(
-      editor => editor.document.uri.fsPath.endsWith('.vine.ts') || editor.document.uri.fsPath.endsWith('.vine'),
+      editor => editor.document.uri.fsPath.endsWith('.vine'),
     )
     if (isStatusBarVisible)
       statusBarItem.show()
