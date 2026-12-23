@@ -27,6 +27,8 @@ type TsMorphCache = ReturnType<Required<VineCompilerHooks>['getTsMorph']>
 
 const isTsFileRegex = /(?:\.[cm]?tsx?|\.vine)$/
 const RE_VINE_TS = /\.vine(?:\.ts)?$/
+const RE_VINE_ID = /\.vine(?:\.ts)?(?:\?|$)/
+const RE_VINE_STYLE_QUERY = /[?&]type=vine-style(?:-external)?(?:&|$)/
 
 function isVineFile(filePath: string): boolean {
   return RE_VINE_TS.test(filePath)
@@ -173,82 +175,101 @@ function createVinePlugin(options: VineCompilerOptions = {}): PluginOption {
 
       return config
     },
-    async resolveId(id, importer) {
-      const { filePath, query } = parseQuery(id)
+    resolveId: {
+      filter: {
+        id: RE_VINE_STYLE_QUERY,
+      },
+      async handler(id, importer) {
+        const { filePath, query } = parseQuery(id)
 
-      // serve vine style requests as virtual modules
-      if (query.type === QUERY_TYPE_STYLE) {
-        return id
-      }
+        // serve vine style requests as virtual modules
+        if (query.type === QUERY_TYPE_STYLE) {
+          return id
+        }
 
-      // External style: resolve relative path to absolute path
-      if (query.type === QUERY_TYPE_STYLE_EXTERNAL && importer) {
-        const importerDir = path.dirname(importer)
-        const absolutePath = path.resolve(importerDir, filePath)
-        const queryStr = id.slice(id.indexOf('?'))
-        return `${absolutePath}${queryStr}`
-      }
+        // External style: resolve relative path to absolute path
+        if (query.type === QUERY_TYPE_STYLE_EXTERNAL && importer) {
+          const importerDir = path.dirname(importer)
+          const absolutePath = path.resolve(importerDir, filePath)
+          const queryStr = id.slice(id.indexOf('?'))
+          return `${absolutePath}${queryStr}`
+        }
+      },
     },
-    async load(id) {
-      const { filePath, query } = parseQuery(id)
-      if (query.type === QUERY_TYPE_STYLE && query.scopeId) {
-        const fullFileId = compilerCtx.fileCtxMap.has(`${filePath}.vine.ts`)
-          ? `${filePath}.vine.ts`
-          : compilerCtx.fileCtxMap.has(`${filePath}.vine`)
-            ? `${filePath}.vine`
-            : compilerCtx.fileCtxMap.has(filePath)
-              ? filePath
-              : `${filePath}.vine.ts`
-        const styleSource = compilerCtx.fileCtxMap
-          .get(fullFileId)
-          ?.styleDefine
-          ?.[query.scopeId]
-          ?.[query.index]
-          ?.source ?? ''
-        const compiledStyle = await runCompileStyle(
-          styleSource,
-          query,
-          fullFileId,
-        )
-        return compiledStyle
-      }
-      else if (
-        query.type === QUERY_TYPE_STYLE_EXTERNAL
-        && query.scopeId
-        && query.vineFileId
-      ) {
-        const styleSource = await readFile(filePath, 'utf-8')
-        const compiledStyle = await runCompileStyle(
-          styleSource,
-          query,
-          query.vineFileId,
-        )
+    load: {
+      filter: {
+        id: RE_VINE_STYLE_QUERY,
+      },
+      async handler(id) {
+        const { filePath, query } = parseQuery(id)
+        if (query.type === QUERY_TYPE_STYLE && query.scopeId) {
+          const fullFileId = compilerCtx.fileCtxMap.has(`${filePath}.vine.ts`)
+            ? `${filePath}.vine.ts`
+            : compilerCtx.fileCtxMap.has(`${filePath}.vine`)
+              ? `${filePath}.vine`
+              : compilerCtx.fileCtxMap.has(filePath)
+                ? filePath
+                : `${filePath}.vine.ts`
+          const styleSource = compilerCtx.fileCtxMap
+            .get(fullFileId)
+            ?.styleDefine
+            ?.[query.scopeId]
+            ?.[query.index]
+            ?.source ?? ''
+          const compiledStyle = await runCompileStyle(
+            styleSource,
+            query,
+            fullFileId,
+          )
+          return compiledStyle
+        }
+        else if (
+          query.type === QUERY_TYPE_STYLE_EXTERNAL
+          && query.scopeId
+          && query.vineFileId
+        ) {
+          const styleSource = await readFile(filePath, 'utf-8')
+          const compiledStyle = await runCompileStyle(
+            styleSource,
+            query,
+            query.vineFileId,
+          )
 
-        return compiledStyle
-      }
+          return compiledStyle
+        }
+      },
     },
-    async transform(code, fileId, opt) {
-      const ssr = opt?.ssr === true
-      const { filePath, query } = parseQuery(fileId)
-      if (
-        !isVineFile(filePath)
-        || query.type === QUERY_TYPE_STYLE
-      ) {
-        return
-      }
+    transform: {
+      filter: {
+        id: {
+          include: RE_VINE_ID,
+          exclude: RE_VINE_STYLE_QUERY,
+        },
+      },
+      async handler(code, fileId, opt) {
+        const ssr = opt?.ssr === true
+        const { filePath, query } = parseQuery(fileId)
+        if (
+          !isVineFile(filePath)
+          || query.type === QUERY_TYPE_STYLE
+          || query.type === QUERY_TYPE_STYLE_EXTERNAL
+        ) {
+          return
+        }
 
-      // eslint-disable-next-line ts/no-this-alias
-      transformPluginContext = this
+        // eslint-disable-next-line ts/no-this-alias
+        transformPluginContext = this
 
-      if (!tsMorphCache) {
-        const { tsConfigPath } = compilerHooks.getCompilerCtx().options.tsMorphOptions ?? {}
-        tsMorphCache = createTsMorph({
-          fileId,
-          tsConfigPath,
-        })
-      }
+        if (!tsMorphCache) {
+          const { tsConfigPath } = compilerHooks.getCompilerCtx().options.tsMorphOptions ?? {}
+          tsMorphCache = createTsMorph({
+            fileId,
+            tsConfigPath,
+          })
+        }
 
-      return runCompileScript(code, fileId, ssr)
+        return runCompileScript(code, fileId, ssr)
+      },
     },
     async handleHotUpdate(ctx: HmrContext) {
       // - Before executing HMR, TypeScript project (by ts-morph) should be updated

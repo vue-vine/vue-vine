@@ -8,5 +8,6 @@ vsc-extension-quickstart.md
 **/.eslintrc.json
 **/*.map
 **/*.ts
+**/*.mts
 
 !node_modules/@vue-vine/typescript-plugin/**
