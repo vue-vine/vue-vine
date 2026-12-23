@@ -37,7 +37,7 @@ function assertSlotFunctionSignature(
 ) {
   // Empty parameter in vineSlots declaration is allowed
   if (params.length === 0) {
-    return
+    return true
   }
 
   const { vineCompilerHooks, vineFileCtx } = validatorCtx

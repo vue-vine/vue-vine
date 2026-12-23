@@ -10,8 +10,10 @@ import type {
   Nil,
   TsMorphCache,
   VINE_MACRO_NAMES,
+  VineCompFnCtx,
   VineCompilerHooks,
   VineDestructuredProp,
+  VineFileCtx,
   VinePropMeta,
 } from '../types'
 import type { InternalAnalyzeRunner } from './types'
@@ -39,6 +41,48 @@ import { vineErr } from '../diagnostics'
 import { checkForBoolean, resolveVineCompFnProps } from '../ts-morph/resolve-type'
 import { VinePropsDefinitionBy } from '../types'
 import { isBasicBoolTypeNames } from '../utils'
+import { resolveStaticSameFileProps } from './props-static'
+
+function applyPropSignatureToCtx(params: {
+  vineFileCtx: VineFileCtx
+  vineCompFnCtx: VineCompFnCtx
+  member: TSPropertySignature
+  key: Identifier | StringLiteral
+  isMaybeBool: boolean
+  defaultsFromDestructuredProps: Record<string, Node>
+}): void {
+  const {
+    vineFileCtx,
+    vineCompFnCtx,
+    member,
+    key,
+    isMaybeBool,
+    defaultsFromDestructuredProps,
+  } = params
+  if (!member.typeAnnotation) {
+    return
+  }
+
+  const propName = isIdentifier(key) ? key.name : key.value
+  const propType = vineFileCtx.getAstNodeContent(member.typeAnnotation.typeAnnotation)
+  const propMeta: VinePropMeta = {
+    isFromMacroDefine: false,
+    isRequired: member.optional === undefined ? true : !member.optional,
+    isMaybeBool,
+    typeAnnotationRaw: propType,
+  }
+  vineCompFnCtx.props[propName] = propMeta
+
+  // Skip defining as PROPS binding if already defined at destructure.
+  vineCompFnCtx.bindings[propName] ??= VineBindingTypes.PROPS
+
+  if (defaultsFromDestructuredProps[propName]) {
+    vineCompFnCtx.props[propName].default = defaultsFromDestructuredProps[propName]
+  }
+  if (!isIdentifier(key)) {
+    vineCompFnCtx.props[propName].nameNeedQuoted = true
+  }
+}
 
 function getTsMorph(
   vineCompilerHooks: VineCompilerHooks,
@@ -128,10 +172,20 @@ export const analyzeVineProps: InternalAnalyzeRunner = (
     let tsMorphAnalyzedPropsInfo: Record<string, VinePropMeta> | undefined
     let tsMorphCache: TsMorphCache | undefined
 
-    // Initialize ts-morph when props is a type alias
-    // or when the type literal contains generic type parameters.
+    // Attempt zero-ts-morph static AST fast-path for simple same-file interface/type props
+    const staticTypeRefMembers = (
+      !isTypeLiteralProps && !isContainsGenericTypeParams
+        ? resolveStaticSameFileProps(vineFileCtx, typeAnnotation)
+        : undefined
+    )
+
     if (!isTypeLiteralProps || isContainsGenericTypeParams) {
       vineCompFnCtx.propsDefinitionBy = VinePropsDefinitionBy.typeReference
+    }
+
+    // Initialize ts-morph only when static fast-paths cannot resolve props
+    // or when the component has generic type parameters.
+    if ((!isTypeLiteralProps && !staticTypeRefMembers) || isContainsGenericTypeParams) {
       tsMorphCache = getTsMorph(vineCompilerHooks)
       if (tsMorphCache) {
         tsMorphAnalyzedPropsInfo = resolveVineCompFnProps({
@@ -157,26 +211,30 @@ export const analyzeVineProps: InternalAnalyzeRunner = (
             : member.key.value
         )
         const propType = vineFileCtx.getAstNodeContent(member.typeAnnotation.typeAnnotation)
-        const propMeta: VinePropMeta = {
-          isFromMacroDefine: false,
-          isRequired: member.optional === undefined ? true : !member.optional,
+        applyPropSignatureToCtx({
+          vineFileCtx,
+          vineCompFnCtx,
+          member,
+          key: member.key,
           isMaybeBool: isBasicBoolTypeNames(propType) || Boolean(tsMorphAnalyzedPropsInfo?.[propName]?.isMaybeBool),
-          typeAnnotationRaw: propType,
-        }
-        vineCompFnCtx.props[propName] = propMeta
-
-        // Skip defining as PROPS binding if already defined at destructure.
-        vineCompFnCtx.bindings[propName] ??= VineBindingTypes.PROPS
-
-        if (defaultsFromDestructuredProps[propName]) {
-          vineCompFnCtx.props[propName].default = defaultsFromDestructuredProps[propName]
-        }
-        if (!isIdentifier(member.key)) {
-          vineCompFnCtx.props[propName].nameNeedQuoted = true
-        }
+          defaultsFromDestructuredProps,
+        })
       })
     }
-    // 2. Use ts-morph to analyze complex props
+    // 2. Fast-path for simple same-file interface/type alias props
+    else if (staticTypeRefMembers) {
+      for (const { member, key, isMaybeBool } of staticTypeRefMembers) {
+        applyPropSignatureToCtx({
+          vineFileCtx,
+          vineCompFnCtx,
+          member,
+          key,
+          isMaybeBool,
+          defaultsFromDestructuredProps,
+        })
+      }
+    }
+    // 3. Use ts-morph to analyze complex props
     else if (tsMorphCache && tsMorphAnalyzedPropsInfo) {
       vineCompFnCtx.props = tsMorphAnalyzedPropsInfo
     }

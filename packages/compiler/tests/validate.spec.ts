@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { findVineCompFnDecls } from '../src/babel-helpers/ast'
 import { compileVineTypeScriptFile } from '../src/index'
+import { validateVine } from '../src/validate'
 import { createMockTransformCtx } from './test-utils'
 
 describe('test Vine compiler validate', () => {
@@ -339,5 +341,7 @@ function TestComp() {
     expect(mockCompilerCtx.vineCompileErrors.length).toBe(0)
     expect(mockCompilerCtx.vineCompileErrors.map(err => err.msg))
       .toMatchInlineSnapshot(`[]`)
+    const fileCtx = mockCompilerCtx.fileCtxMap.get('testVineSlotsPropertySignature')!
+    expect(validateVine(mockCompilerHooks, fileCtx, findVineCompFnDecls(fileCtx.root))).toBe(true)
   })
 })
