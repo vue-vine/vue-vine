@@ -5,7 +5,6 @@ const tsdownConfig: UserConfig = defineConfig({
   deps: {
     neverBundle: [
       'vite',
-      'vite',
       'oxc-parser',
       'estree-walker',
       'magic-string',
