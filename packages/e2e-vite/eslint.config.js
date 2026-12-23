@@ -15,7 +15,7 @@ export default antfu(
     },
   },
   {
-    files: ['src/**/*.vine.ts'],
+    files: ['src/**/*.vine', 'src/**/*.vine.ts'],
     rules: {
       'no-console': 'off',
     },

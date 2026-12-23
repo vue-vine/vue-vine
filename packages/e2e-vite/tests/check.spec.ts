@@ -18,7 +18,7 @@ function removePlatformConflictLines(output: string) {
   }).filter(Boolean).join('\n')
 }
 
-describe('vue-vine-tsc typecheck result', () => {
+describe('ts 7.1 typecheck and eslint check result', () => {
   const e2eTestDir = path.resolve(import.meta.dirname, '..')
 
   it('should find type errors', () => {
@@ -33,7 +33,12 @@ describe('vue-vine-tsc typecheck result', () => {
     catch (err: any) {
       output = err.stdout || err.stderr || ''
     }
-    expect(output).toMatchSnapshot()
+    expect(output).toContain('tsc --noEmit --runExternalCode')
+    const errorSampleLines = output
+      .split('\n')
+      .filter(line => line.startsWith('src/fixtures/error-samples/type-errors/'))
+      .join('\n')
+    expect(errorSampleLines).toMatchSnapshot()
   })
 
   it('should find lint errors', () => {

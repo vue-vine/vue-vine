@@ -35,6 +35,7 @@
   "exclude": [
     "dist",
     "node_modules",
-    "**/*.virtual.ts"
+    "**/*.virtual.ts",
+    "src/fixtures/error-samples/compile-errors"
   ]
 }

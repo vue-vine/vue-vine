@@ -1,7 +1,7 @@
-import type { ArrowFunction, FunctionDeclaration, FunctionExpression, TaggedTemplateExpression, Node as TsMorphNode, Type, TypeChecker, VariableDeclaration } from 'ts-morph'
+import type { ArrowFunction, FunctionDeclaration, FunctionExpression, Project, SourceFile, TaggedTemplateExpression, Node as TsMorphNode, Type, TypeChecker, VariableDeclaration } from 'ts-morph'
 import type { Node as AstNode } from '../ast'
-import type { TsMorphCache, VineCompFnCtx, VineCompilerHooks, VinePropMeta } from '../types'
-import { Node } from 'ts-morph'
+import type { TsMorphCache, VineCompFnCtx, VineCompilerHooks, VineFileCtx, VinePropMeta } from '../types'
+import { Node, ts } from 'ts-morph'
 import { getNodeLocation } from '../ast'
 import { vineErr } from '../diagnostics'
 
@@ -101,6 +101,28 @@ export function tsAstFindVineCompFn(vineCompFnName: string): Parameters<TsMorphN
   }
 }
 
+function getOrCreateVineSourceFile(
+  project: Project,
+  fileCtx: VineFileCtx,
+): SourceFile {
+  const { fileId, originCode } = fileCtx
+  // TypeScript's tsconfig loader does not recognize `.vine` as a TS extension,
+  // so mirror `.vine` files in-memory as `<fileId>.ts` with ScriptKind.TS so
+  // relative imports and cross-`.vine` type references resolve identically.
+  const virtualFileId = fileId.endsWith('.vine') ? `${fileId}.ts` : fileId
+  const existing = project.getSourceFile(virtualFileId)
+  if (existing) {
+    if (existing.getFullText() !== originCode) {
+      existing.replaceWithText(originCode)
+    }
+    return existing
+  }
+  return project.createSourceFile(virtualFileId, originCode, {
+    overwrite: true,
+    scriptKind: ts.ScriptKind.TS,
+  })
+}
+
 export function resolveVineCompFnProps(params: {
   tsMorphCache: TsMorphCache
   vineCompFnCtx: VineCompFnCtx
@@ -112,10 +134,7 @@ export function resolveVineCompFnProps(params: {
     defaultsFromDestructuredProps,
   } = params
   const { typeChecker, project } = tsMorphCache
-  const sourceFile = project.getSourceFile(vineCompFnCtx.fileCtx.fileId)
-  if (!sourceFile) {
-    return {}
-  }
+  const sourceFile = getOrCreateVineSourceFile(project, vineCompFnCtx.fileCtx)
 
   const propsInfo: Record<string, VinePropMeta> = {}
   const targetFn = sourceFile.getFirstDescendant(
@@ -169,7 +188,7 @@ export function checkForBoolean(param: {
   // - Maybe it's a type parameter of macro call
   const { propName, tsMorphCache, vineCompilerHooks, vineCompFnCtx, babelNode } = param
   const { typeChecker, project } = tsMorphCache
-  const sourceFile = project.getSourceFileOrThrow(vineCompFnCtx.fileCtx.fileId)
+  const sourceFile = getOrCreateVineSourceFile(project, vineCompFnCtx.fileCtx)
 
   const tsAstNode = sourceFile.getDescendantAtStartWithWidth(
     babelNode.start!,

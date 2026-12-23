@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "check-types": "vue-vine-tsc --noEmit",
+    "check-types": "tsc --noEmit --runExternalCode",
     "check-lint": "eslint ."
   },
   "devDependencies": {
@@ -15,6 +15,7 @@
     "@iconify-json/mdi": "catalog:icons",
     "@types/jsdom": "catalog:types",
     "@types/node": "catalog:types",
+    "@typescript/native": "catalog:cli",
     "@vitejs/plugin-vue": "catalog:vite-ecosystem",
     "@vitejs/plugin-vue-jsx": "catalog:vite-ecosystem",
     "@vue-vine/content-mapper": "workspace:*",

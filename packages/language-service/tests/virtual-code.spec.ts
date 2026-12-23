@@ -26,18 +26,18 @@ function testSnapshotForFile(relativePath: string) {
 
 describe('verify Volar virtual code snapshots', () => {
   it('vine-model.vine.ts', () => {
-    testSnapshotForFile('../../e2e-vite/src/fixtures/vine-model.vine.ts')
+    testSnapshotForFile('../../e2e-vite/src/fixtures/vine-model.vine')
   })
   it('use-template-ref-virtual-code.vine.ts', () => {
-    testSnapshotForFile('../../e2e-vite/src/fixtures/use-template-ref-virtual-code.vine.ts')
+    testSnapshotForFile('../../e2e-vite/src/fixtures/use-template-ref-virtual-code.vine')
   })
   it('custom-elements.vine.ts', () => {
-    testSnapshotForFile('../../e2e-vite/src/fixtures/custom-elements.vine.ts')
+    testSnapshotForFile('../../e2e-vite/src/fixtures/custom-elements.vine')
   })
   it('props-with-emits.vine.ts - props formal parameter with type annotation and emits', () => {
-    testSnapshotForFile('../../e2e-vite/src/fixtures/props-with-emits.vine.ts')
+    testSnapshotForFile('../../e2e-vite/src/fixtures/props-with-emits.vine')
   })
   it('vapor-interop.vine.ts', () => {
-    testSnapshotForFile('../../e2e-vite/src/fixtures/vapor-interop.vine.ts')
+    testSnapshotForFile('../../e2e-vite/src/fixtures/vapor-interop.vine')
   })
 })

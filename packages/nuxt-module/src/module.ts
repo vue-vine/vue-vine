@@ -17,8 +17,8 @@ function plur(count: number, plural: string, singular: string = '') {
 function addPages(pages: NuxtPage[]) {
   const count = { sfc: 0, vine: 0 }
   for (const page of pages) {
-    if (page.file?.endsWith('.vine.ts')) {
-      page.path = page.path.replace('.vine', '')
+    if (page.file?.endsWith('.vine') || page.file?.endsWith('.vine.ts')) {
+      page.path = page.path.replace(/\.vine$/, '')
       page.path = page.path === '/index' ? '/' : page.path
 
       count.vine += 1
@@ -28,7 +28,7 @@ function addPages(pages: NuxtPage[]) {
     }
   }
   consola.success(`
-  Added ${count.vine} page${plur(count.vine, 's')} by ${colorize('blue', 'Vine (.vine.ts)')},
+  Added ${count.vine} page${plur(count.vine, 's')} by ${colorize('blue', 'Vine (.vine)')},
   Added ${count.sfc} page${plur(count.sfc, 's')} by ${colorize('green', 'SFC (.vue)')}
   `.trim())
 }
@@ -45,6 +45,10 @@ export default defineNuxtModule<ModuleOptions>({
   // Default configuration options of the Nuxt module
   defaults: {},
   setup(_options, _nuxt) {
+    if (!_nuxt.options.extensions.includes('.vine')) {
+      _nuxt.options.extensions.push('.vine')
+    }
+
     _nuxt.options.typescript.tsConfig ||= {}
     _nuxt.options.typescript.tsConfig.compilerOptions ||= {}
     const compilerOptions = _nuxt.options.typescript.tsConfig
