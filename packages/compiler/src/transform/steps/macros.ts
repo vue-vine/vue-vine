@@ -1,4 +1,5 @@
 import type { SingleFnCompTransformCtx, TransformContext } from './types'
+import { isStringLiteral } from '../../ast'
 import { USE_MODEL_HELPER, USE_SLOT_HELPER } from '../../constants'
 import { registerImport } from '../utils'
 import { MODEL_ACCESSORS } from './types'
@@ -45,11 +46,11 @@ export function generateVineModel(
       if (modelOptions) {
         if (modelOptions.type === 'ObjectExpression') {
           const filteredProps = modelOptions.properties.filter((prop) => {
-            if (prop.type === 'ObjectProperty' || prop.type === 'ObjectMethod') {
+            if (prop.type === 'Property') {
               if (prop.key.type === 'Identifier') {
                 return MODEL_ACCESSORS.includes(prop.key.name)
               }
-              if (prop.key.type === 'StringLiteral') {
+              if (isStringLiteral(prop.key)) {
                 return MODEL_ACCESSORS.includes(prop.key.value)
               }
             }

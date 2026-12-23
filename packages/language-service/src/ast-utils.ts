@@ -119,6 +119,28 @@ export function getCallTypeArguments(
   return call.typeArguments ?? call.typeParameters ?? undefined
 }
 
+export interface AstTemplateElementLike extends AstNodeLike {
+  value: { raw: string, cooked?: string | null }
+  tail?: boolean
+}
+
+/**
+ * Get the `[start, end]` character offsets of a `TemplateElement`'s inner content,
+ * excluding template delimiters (backticks `` ` ``, `${`, and `}`).
+ * Compatible with both Babel (delimiters excluded) and ESTree / oxc-parser (delimiters included).
+ */
+export function getTemplateElementContentRange(
+  quasi: AstTemplateElementLike,
+): [number, number] {
+  const start = quasi.start!
+  const end = quasi.end!
+  const rawLen = quasi.value.raw.length
+  if (end - start === rawLen) {
+    return [start, end]
+  }
+  return [start + 1, end - (quasi.tail ? 1 : 2)]
+}
+
 const WHITESPACE_CHAR_REGEXP = /\s/
 
 /**
@@ -129,7 +151,9 @@ export function getFirstStatementStartOffset(
   body: AstBlockStatementLike,
   source?: string,
 ): number {
-  const firstStmt = body.body[0]
+  const firstStmt = body.body.find(
+    stmt => !(stmt.type === 'ExpressionStatement' && 'directive' in stmt && Boolean((stmt as { directive?: string }).directive)),
+  ) ?? body.body[0]
   let blockStartPos = firstStmt.start!
 
   if (firstStmt.leadingComments?.length) {

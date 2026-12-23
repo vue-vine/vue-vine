@@ -1,7 +1,7 @@
-import type { SourceLocation as BabelSourceLocation } from '@babel/types'
 import type { BaseCodegenResult, CompilerOptions, RootNode } from '@vue/compiler-core'
 import type { AttributeNode, NodeTransform, CodegenResult as VDOMCodegenResult, SourceLocation as VueSourceLocation } from '@vue/compiler-dom'
 import type { VaporCodegenResult } from '@vue/compiler-vapor'
+import type { SourceLocation } from '../ast'
 import type { VineCompFnCtx, VineCompilerHooks, VineCompilerOptions, VineFileCtx } from '../types'
 import type { ImportItem } from './transform-asset-url'
 import { compile as compileVDOM, ElementTypes, NodeTypes, parse as vdomParse } from '@vue/compiler-dom'
@@ -9,6 +9,7 @@ import { compile as compileSSR } from '@vue/compiler-ssr'
 import { compile as compileVapor, parse as vaporParse } from '@vue/compiler-vapor'
 import { NOOP } from '@vue/shared'
 import lineColumn from 'line-column'
+import { getTemplateElementContentRange } from '../ast'
 import { vineErr, vineWarn } from '../diagnostics'
 import { transformAssetUrl } from './transform-asset-url'
 import { transformBooleanProp } from './transform-negative-bool'
@@ -102,7 +103,7 @@ function computeTemplateErrLocation(
     vineFileCtx.fileMagicCode.original,
     { origin: 1 }, // Babel line/column is 1-based
   )
-  const templateStart = quasisNode.start!
+  const [templateStart] = getTemplateElementContentRange(quasisNode)
   const startOffset = templateStart + errLocation.start.offset
   const endOffset = templateStart + errLocation.end.offset
   const start = mapper.fromIndex(startOffset)
@@ -118,7 +119,7 @@ function computeTemplateErrLocation(
       ? [1, Number.POSITIVE_INFINITY]
       : [start.col, end.col]
 
-  const loc: BabelSourceLocation = {
+  const loc: SourceLocation = {
     identifierName: errLocation.source,
     filename: vineFileCtx.fileId,
     start: {

@@ -1,8 +1,11 @@
-import type { Node } from '@babel/types'
+import type { Node } from '../ast'
 import type { MacroCallRecord } from '../ast-collect'
 import type { VineFnPickedInfo } from '../types'
 import type { InternalVineValidatorCtx } from './shared'
 import {
+  getFunctionParams,
+  getFunctionPickedInfos,
+  getNodeLocation,
   isIdentifier,
   isObjectPattern,
   isObjectProperty,
@@ -11,11 +14,7 @@ import {
   isTSPropertySignature,
   isTSTypeAnnotation,
   isTSTypeLiteral,
-} from '@babel/types'
-import {
-  getFunctionParams,
-  getFunctionPickedInfos,
-} from '../babel-helpers/ast'
+} from '../ast'
 import { vineErr } from '../diagnostics'
 
 /**
@@ -46,7 +45,7 @@ function validateVinePropMacroCalls(
                   ? 'can only'
                   : 'must'
               } have a type parameter to specify the prop\'s type`,
-              location: node.loc,
+              location: getNodeLocation(vineFileCtx, node),
             },
           ),
         )
@@ -61,7 +60,7 @@ function validateVinePropMacroCalls(
           { vineFileCtx },
           {
             msg: `\`${macroCalleeName}\` macro call must have at least 1 argument`,
-            location: node.loc,
+            location: getNodeLocation(vineFileCtx, node),
           },
         ),
       )
@@ -74,7 +73,7 @@ function validateVinePropMacroCalls(
           { vineFileCtx },
           {
             msg: `\`${macroCalleeName}\` macro call can only have at most 2 arguments`,
-            location: node.loc,
+            location: getNodeLocation(vineFileCtx, node),
           },
         ),
       )
@@ -87,7 +86,7 @@ function validateVinePropMacroCalls(
           { vineFileCtx },
           {
             msg: '`vineProp` macro call must be inside a `const` variable declaration',
-            location: node.loc,
+            location: getNodeLocation(vineFileCtx, node),
           },
         ),
       )
@@ -101,7 +100,7 @@ function validateVinePropMacroCalls(
             { vineFileCtx },
             {
               msg: '`vineProp` macro call must be inside a `const` declaration',
-              location: parentVarDecl.loc,
+              location: getNodeLocation(vineFileCtx, parentVarDecl),
             },
           ),
         )
@@ -114,7 +113,7 @@ function validateVinePropMacroCalls(
             { vineFileCtx },
             {
               msg: 'the declaration of `vineProp` macro call must be an identifier',
-              location: parentVarDeclarator.id.loc,
+              location: getNodeLocation(vineFileCtx, parentVarDeclarator.id),
             },
           ),
         )
@@ -159,7 +158,7 @@ function validatePropsForSingleFC(
               { vineFileCtx },
               {
                 msg: 'Invalid property name when defining props with formal parameter!',
-                location: theOnlyFormalParam.loc,
+                location: getNodeLocation(vineFileCtx, theOnlyFormalParam),
               },
             ),
           )
@@ -177,7 +176,7 @@ function validatePropsForSingleFC(
               { vineFileCtx },
               {
                 msg: 'When destructuring props on formal parameter, nested destructuring is not allowed',
-                location: property.loc,
+                location: getNodeLocation(vineFileCtx, property),
               },
             ),
           )
@@ -199,7 +198,7 @@ function validatePropsForSingleFC(
           { vineFileCtx },
           {
             msg: 'Vine component function\'s props must have a type annotation',
-            location: theOnlyFormalParam.loc,
+            location: getNodeLocation(vineFileCtx, theOnlyFormalParam),
           },
         ),
       )
@@ -228,7 +227,7 @@ function validatePropsForSingleFC(
             {
               msg: 'When Vine component function\'s props type annotation is an object literal, '
                 + 'properties\' key must be an identifier or a string literal',
-              location: propsTypeAnnotation.loc,
+              location: getNodeLocation(vineFileCtx, propsTypeAnnotation),
             },
           ),
         )
@@ -243,7 +242,7 @@ function validatePropsForSingleFC(
           { vineFileCtx },
           {
             msg: '`vineProp` macro calls is not allowed when props with props formal parameter defined',
-            location: node.loc,
+            location: getNodeLocation(vineFileCtx, node),
           },
         ),
       )
@@ -257,7 +256,7 @@ function validatePropsForSingleFC(
       { vineFileCtx },
       {
         msg: 'Vine component function can only have one parameter',
-        location: vineCompFnDecl.loc,
+        location: getNodeLocation(vineFileCtx, vineCompFnDecl),
       },
     ),
   )

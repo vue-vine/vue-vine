@@ -2,86 +2,37 @@
 
 exports[`test Vine compiler analyze > analyze \`vineExpose\` and \`vineOptions\` macro calls 1`] = `
 {
-  "macroCall": Node {
+  "macroCall": {
     "arguments": [
-      Node {
+      {
         "end": 64,
-        "loc": SourceLocation {
-          "end": Position {
-            "column": 22,
-            "index": 64,
-            "line": 4,
-          },
-          "filename": undefined,
-          "identifierName": undefined,
-          "start": Position {
-            "column": 13,
-            "index": 55,
-            "line": 4,
-          },
-        },
         "properties": [
-          Node {
+          {
             "computed": false,
             "end": 62,
-            "key": Node {
+            "key": {
+              "decorators": [],
               "end": 62,
-              "loc": SourceLocation {
-                "end": Position {
-                  "column": 20,
-                  "index": 62,
-                  "line": 4,
-                },
-                "filename": undefined,
-                "identifierName": "count",
-                "start": Position {
-                  "column": 15,
-                  "index": 57,
-                  "line": 4,
-                },
-              },
               "name": "count",
+              "optional": false,
               "start": 57,
               "type": "Identifier",
+              "typeAnnotation": null,
             },
-            "loc": SourceLocation {
-              "end": Position {
-                "column": 20,
-                "index": 62,
-                "line": 4,
-              },
-              "filename": undefined,
-              "identifierName": undefined,
-              "start": Position {
-                "column": 15,
-                "index": 57,
-                "line": 4,
-              },
-            },
+            "kind": "init",
             "method": false,
+            "optional": false,
             "shorthand": true,
             "start": 57,
-            "type": "ObjectProperty",
-            "value": Node {
+            "type": "Property",
+            "value": {
+              "decorators": [],
               "end": 62,
-              "loc": SourceLocation {
-                "end": Position {
-                  "column": 20,
-                  "index": 62,
-                  "line": 4,
-                },
-                "filename": undefined,
-                "identifierName": "count",
-                "start": Position {
-                  "column": 15,
-                  "index": 57,
-                  "line": 4,
-                },
-              },
               "name": "count",
-              "range": undefined,
+              "optional": false,
               "start": 57,
               "type": "Identifier",
+              "typeAnnotation": null,
             },
           },
         ],
@@ -89,122 +40,50 @@ exports[`test Vine compiler analyze > analyze \`vineExpose\` and \`vineOptions\`
         "type": "ObjectExpression",
       },
     ],
-    "callee": Node {
+    "callee": {
+      "decorators": [],
       "end": 54,
-      "loc": SourceLocation {
-        "end": Position {
-          "column": 12,
-          "index": 54,
-          "line": 4,
-        },
-        "filename": undefined,
-        "identifierName": "vineExpose",
-        "start": Position {
-          "column": 2,
-          "index": 44,
-          "line": 4,
-        },
-      },
       "name": "vineExpose",
+      "optional": false,
       "start": 44,
       "type": "Identifier",
+      "typeAnnotation": null,
     },
     "end": 65,
-    "loc": SourceLocation {
-      "end": Position {
-        "column": 23,
-        "index": 65,
-        "line": 4,
-      },
-      "filename": undefined,
-      "identifierName": undefined,
-      "start": Position {
-        "column": 2,
-        "index": 44,
-        "line": 4,
-      },
-    },
+    "optional": false,
     "start": 44,
     "type": "CallExpression",
+    "typeArguments": null,
   },
-  "paramObj": Node {
+  "paramObj": {
     "end": 64,
-    "loc": SourceLocation {
-      "end": Position {
-        "column": 22,
-        "index": 64,
-        "line": 4,
-      },
-      "filename": undefined,
-      "identifierName": undefined,
-      "start": Position {
-        "column": 13,
-        "index": 55,
-        "line": 4,
-      },
-    },
     "properties": [
-      Node {
+      {
         "computed": false,
         "end": 62,
-        "key": Node {
+        "key": {
+          "decorators": [],
           "end": 62,
-          "loc": SourceLocation {
-            "end": Position {
-              "column": 20,
-              "index": 62,
-              "line": 4,
-            },
-            "filename": undefined,
-            "identifierName": "count",
-            "start": Position {
-              "column": 15,
-              "index": 57,
-              "line": 4,
-            },
-          },
           "name": "count",
+          "optional": false,
           "start": 57,
           "type": "Identifier",
+          "typeAnnotation": null,
         },
-        "loc": SourceLocation {
-          "end": Position {
-            "column": 20,
-            "index": 62,
-            "line": 4,
-          },
-          "filename": undefined,
-          "identifierName": undefined,
-          "start": Position {
-            "column": 15,
-            "index": 57,
-            "line": 4,
-          },
-        },
+        "kind": "init",
         "method": false,
+        "optional": false,
         "shorthand": true,
         "start": 57,
-        "type": "ObjectProperty",
-        "value": Node {
+        "type": "Property",
+        "value": {
+          "decorators": [],
           "end": 62,
-          "loc": SourceLocation {
-            "end": Position {
-              "column": 20,
-              "index": 62,
-              "line": 4,
-            },
-            "filename": undefined,
-            "identifierName": "count",
-            "start": Position {
-              "column": 15,
-              "index": 57,
-              "line": 4,
-            },
-          },
           "name": "count",
-          "range": undefined,
+          "optional": false,
           "start": 57,
           "type": "Identifier",
+          "typeAnnotation": null,
         },
       },
     ],
@@ -215,151 +94,58 @@ exports[`test Vine compiler analyze > analyze \`vineExpose\` and \`vineOptions\`
 `;
 
 exports[`test Vine compiler analyze > analyze \`vineExpose\` and \`vineOptions\` macro calls 2`] = `
-Node {
+{
   "end": 130,
-  "extra": {
-    "trailingComma": 125,
-  },
-  "loc": SourceLocation {
-    "end": Position {
-      "column": 3,
-      "index": 130,
-      "line": 8,
-    },
-    "filename": undefined,
-    "identifierName": undefined,
-    "start": Position {
-      "column": 14,
-      "index": 80,
-      "line": 5,
-    },
-  },
   "properties": [
-    Node {
+    {
       "computed": false,
       "end": 100,
-      "key": Node {
+      "key": {
+        "decorators": [],
         "end": 90,
-        "loc": SourceLocation {
-          "end": Position {
-            "column": 8,
-            "index": 90,
-            "line": 6,
-          },
-          "filename": undefined,
-          "identifierName": "name",
-          "start": Position {
-            "column": 4,
-            "index": 86,
-            "line": 6,
-          },
-        },
         "name": "name",
+        "optional": false,
         "start": 86,
         "type": "Identifier",
+        "typeAnnotation": null,
       },
-      "loc": SourceLocation {
-        "end": Position {
-          "column": 18,
-          "index": 100,
-          "line": 6,
-        },
-        "filename": undefined,
-        "identifierName": undefined,
-        "start": Position {
-          "column": 4,
-          "index": 86,
-          "line": 6,
-        },
-      },
+      "kind": "init",
       "method": false,
+      "optional": false,
       "shorthand": false,
       "start": 86,
-      "type": "ObjectProperty",
-      "value": Node {
+      "type": "Property",
+      "value": {
         "end": 100,
-        "extra": {
-          "raw": "'MyComp'",
-          "rawValue": "MyComp",
-        },
-        "loc": SourceLocation {
-          "end": Position {
-            "column": 18,
-            "index": 100,
-            "line": 6,
-          },
-          "filename": undefined,
-          "identifierName": undefined,
-          "start": Position {
-            "column": 10,
-            "index": 92,
-            "line": 6,
-          },
-        },
+        "raw": "'MyComp'",
         "start": 92,
-        "type": "StringLiteral",
+        "type": "Literal",
         "value": "MyComp",
       },
     },
-    Node {
+    {
       "computed": false,
       "end": 125,
-      "key": Node {
+      "key": {
+        "decorators": [],
         "end": 118,
-        "loc": SourceLocation {
-          "end": Position {
-            "column": 16,
-            "index": 118,
-            "line": 7,
-          },
-          "filename": undefined,
-          "identifierName": "inheritAttrs",
-          "start": Position {
-            "column": 4,
-            "index": 106,
-            "line": 7,
-          },
-        },
         "name": "inheritAttrs",
+        "optional": false,
         "start": 106,
         "type": "Identifier",
+        "typeAnnotation": null,
       },
-      "loc": SourceLocation {
-        "end": Position {
-          "column": 23,
-          "index": 125,
-          "line": 7,
-        },
-        "filename": undefined,
-        "identifierName": undefined,
-        "start": Position {
-          "column": 4,
-          "index": 106,
-          "line": 7,
-        },
-      },
+      "kind": "init",
       "method": false,
+      "optional": false,
       "shorthand": false,
       "start": 106,
-      "type": "ObjectProperty",
-      "value": Node {
+      "type": "Property",
+      "value": {
         "end": 125,
-        "loc": SourceLocation {
-          "end": Position {
-            "column": 23,
-            "index": 125,
-            "line": 7,
-          },
-          "filename": undefined,
-          "identifierName": undefined,
-          "start": Position {
-            "column": 18,
-            "index": 120,
-            "line": 7,
-          },
-        },
+        "raw": "false",
         "start": 120,
-        "type": "BooleanLiteral",
+        "type": "Literal",
         "value": false,
       },
     },
@@ -376,25 +162,14 @@ exports[`test Vine compiler analyze > analyze vine component props by macro call
     "isMaybeBool": true,
     "isRequired": false,
     "jsDocComments": [],
-    "macroDeclaredIdentifier": Node {
+    "macroDeclaredIdentifier": {
+      "decorators": [],
       "end": 74,
-      "loc": SourceLocation {
-        "end": Position {
-          "column": 16,
-          "index": 74,
-          "line": 4,
-        },
-        "filename": undefined,
-        "identifierName": "disabled",
-        "start": Position {
-          "column": 8,
-          "index": 66,
-          "line": 4,
-        },
-      },
       "name": "disabled",
+      "optional": false,
       "start": 66,
       "type": "Identifier",
+      "typeAnnotation": null,
     },
     "typeAnnotationRaw": "boolean",
     "validator": undefined,
@@ -404,265 +179,111 @@ exports[`test Vine compiler analyze > analyze vine component props by macro call
     "isMaybeBool": false,
     "isRequired": true,
     "jsDocComments": [],
-    "macroDeclaredIdentifier": Node {
+    "macroDeclaredIdentifier": {
+      "decorators": [],
       "end": 36,
-      "loc": SourceLocation {
-        "end": Position {
-          "column": 12,
-          "index": 36,
-          "line": 3,
-        },
-        "filename": undefined,
-        "identifierName": "name",
-        "start": Position {
-          "column": 8,
-          "index": 32,
-          "line": 3,
-        },
-      },
       "name": "name",
+      "optional": false,
       "start": 32,
       "type": "Identifier",
+      "typeAnnotation": null,
     },
     "typeAnnotationRaw": "string",
     "validator": undefined,
   },
   "title": {
-    "default": Node {
+    "default": {
       "end": 152,
-      "extra": {
-        "raw": "'# Title'",
-        "rawValue": "# Title",
-      },
-      "loc": SourceLocation {
-        "end": Position {
-          "column": 46,
-          "index": 152,
-          "line": 5,
-        },
-        "filename": undefined,
-        "identifierName": undefined,
-        "start": Position {
-          "column": 37,
-          "index": 143,
-          "line": 5,
-        },
-      },
+      "raw": "'# Title'",
       "start": 143,
-      "type": "StringLiteral",
+      "type": "Literal",
       "value": "# Title",
     },
     "isFromMacroDefine": true,
     "isMaybeBool": false,
     "isRequired": false,
     "jsDocComments": [],
-    "macroDeclaredIdentifier": Node {
+    "macroDeclaredIdentifier": {
+      "decorators": [],
       "end": 119,
-      "loc": SourceLocation {
-        "end": Position {
-          "column": 13,
-          "index": 119,
-          "line": 5,
-        },
-        "filename": undefined,
-        "identifierName": "title",
-        "start": Position {
-          "column": 8,
-          "index": 114,
-          "line": 5,
-        },
-      },
       "name": "title",
+      "optional": false,
       "start": 114,
       "type": "Identifier",
+      "typeAnnotation": null,
     },
     "typeAnnotationRaw": "string",
-    "validator": Node {
+    "validator": {
       "async": false,
-      "body": Node {
+      "body": {
         "arguments": [
-          Node {
+          {
             "end": 189,
-            "extra": {
-              "raw": "'#'",
-              "rawValue": "#",
-            },
-            "loc": SourceLocation {
-              "end": Position {
-                "column": 83,
-                "index": 189,
-                "line": 5,
-              },
-              "filename": undefined,
-              "identifierName": undefined,
-              "start": Position {
-                "column": 80,
-                "index": 186,
-                "line": 5,
-              },
-            },
+            "raw": "'#'",
             "start": 186,
-            "type": "StringLiteral",
+            "type": "Literal",
             "value": "#",
           },
         ],
-        "callee": Node {
+        "callee": {
           "computed": false,
           "end": 185,
-          "loc": SourceLocation {
-            "end": Position {
-              "column": 79,
-              "index": 185,
-              "line": 5,
-            },
-            "filename": undefined,
-            "identifierName": undefined,
-            "start": Position {
-              "column": 65,
-              "index": 171,
-              "line": 5,
-            },
-          },
-          "object": Node {
+          "object": {
+            "decorators": [],
             "end": 174,
-            "loc": SourceLocation {
-              "end": Position {
-                "column": 68,
-                "index": 174,
-                "line": 5,
-              },
-              "filename": undefined,
-              "identifierName": "val",
-              "start": Position {
-                "column": 65,
-                "index": 171,
-                "line": 5,
-              },
-            },
             "name": "val",
+            "optional": false,
             "start": 171,
             "type": "Identifier",
+            "typeAnnotation": null,
           },
-          "property": Node {
+          "optional": false,
+          "property": {
+            "decorators": [],
             "end": 185,
-            "loc": SourceLocation {
-              "end": Position {
-                "column": 79,
-                "index": 185,
-                "line": 5,
-              },
-              "filename": undefined,
-              "identifierName": "startsWith",
-              "start": Position {
-                "column": 69,
-                "index": 175,
-                "line": 5,
-              },
-            },
             "name": "startsWith",
+            "optional": false,
             "start": 175,
             "type": "Identifier",
+            "typeAnnotation": null,
           },
           "start": 171,
           "type": "MemberExpression",
         },
         "end": 190,
-        "loc": SourceLocation {
-          "end": Position {
-            "column": 84,
-            "index": 190,
-            "line": 5,
-          },
-          "filename": undefined,
-          "identifierName": undefined,
-          "start": Position {
-            "column": 65,
-            "index": 171,
-            "line": 5,
-          },
-        },
+        "optional": false,
         "start": 171,
         "type": "CallExpression",
+        "typeArguments": null,
       },
       "end": 190,
+      "expression": true,
       "generator": false,
       "id": null,
-      "loc": SourceLocation {
-        "end": Position {
-          "column": 84,
-          "index": 190,
-          "line": 5,
-        },
-        "filename": undefined,
-        "identifierName": undefined,
-        "start": Position {
-          "column": 48,
-          "index": 154,
-          "line": 5,
-        },
-      },
       "params": [
-        Node {
+        {
+          "decorators": [],
           "end": 166,
-          "loc": SourceLocation {
-            "end": Position {
-              "column": 60,
-              "index": 166,
-              "line": 5,
-            },
-            "filename": undefined,
-            "identifierName": "val",
-            "start": Position {
-              "column": 49,
-              "index": 155,
-              "line": 5,
-            },
-          },
           "name": "val",
+          "optional": false,
           "start": 155,
           "type": "Identifier",
-          "typeAnnotation": Node {
+          "typeAnnotation": {
             "end": 166,
-            "loc": SourceLocation {
-              "end": Position {
-                "column": 60,
-                "index": 166,
-                "line": 5,
-              },
-              "filename": undefined,
-              "identifierName": undefined,
-              "start": Position {
-                "column": 52,
-                "index": 158,
-                "line": 5,
-              },
-            },
             "start": 158,
             "type": "TSTypeAnnotation",
-            "typeAnnotation": Node {
+            "typeAnnotation": {
               "end": 166,
-              "loc": SourceLocation {
-                "end": Position {
-                  "column": 60,
-                  "index": 166,
-                  "line": 5,
-                },
-                "filename": undefined,
-                "identifierName": undefined,
-                "start": Position {
-                  "column": 54,
-                  "index": 160,
-                  "line": 5,
-                },
-              },
               "start": 160,
               "type": "TSStringKeyword",
             },
           },
         },
       ],
+      "returnType": null,
       "start": 154,
       "type": "ArrowFunctionExpression",
+      "typeParameters": null,
     },
   },
 }
@@ -671,174 +292,62 @@ exports[`test Vine compiler analyze > analyze vine component props by macro call
 exports[`test Vine compiler analyze > analyze vine slots definition 1`] = `
 {
   "default": {
-    "props": Node {
+    "props": {
       "end": 98,
-      "loc": SourceLocation {
-        "end": Position {
-          "column": 47,
-          "index": 98,
-          "line": 4,
-        },
-        "filename": undefined,
-        "identifierName": undefined,
-        "start": Position {
-          "column": 19,
-          "index": 70,
-          "line": 4,
-        },
-      },
       "members": [
-        Node {
+        {
+          "accessibility": null,
           "computed": false,
           "end": 83,
-          "key": Node {
+          "key": {
+            "decorators": [],
             "end": 74,
-            "loc": SourceLocation {
-              "end": Position {
-                "column": 23,
-                "index": 74,
-                "line": 4,
-              },
-              "filename": undefined,
-              "identifierName": "id",
-              "start": Position {
-                "column": 21,
-                "index": 72,
-                "line": 4,
-              },
-            },
             "name": "id",
+            "optional": false,
             "start": 72,
             "type": "Identifier",
+            "typeAnnotation": null,
           },
-          "loc": SourceLocation {
-            "end": Position {
-              "column": 32,
-              "index": 83,
-              "line": 4,
-            },
-            "filename": undefined,
-            "identifierName": undefined,
-            "start": Position {
-              "column": 21,
-              "index": 72,
-              "line": 4,
-            },
-          },
+          "optional": false,
+          "readonly": false,
           "start": 72,
+          "static": false,
           "type": "TSPropertySignature",
-          "typeAnnotation": Node {
+          "typeAnnotation": {
             "end": 82,
-            "loc": SourceLocation {
-              "end": Position {
-                "column": 31,
-                "index": 82,
-                "line": 4,
-              },
-              "filename": undefined,
-              "identifierName": undefined,
-              "start": Position {
-                "column": 23,
-                "index": 74,
-                "line": 4,
-              },
-            },
             "start": 74,
             "type": "TSTypeAnnotation",
-            "typeAnnotation": Node {
+            "typeAnnotation": {
               "end": 82,
-              "loc": SourceLocation {
-                "end": Position {
-                  "column": 31,
-                  "index": 82,
-                  "line": 4,
-                },
-                "filename": undefined,
-                "identifierName": undefined,
-                "start": Position {
-                  "column": 25,
-                  "index": 76,
-                  "line": 4,
-                },
-              },
               "start": 76,
               "type": "TSStringKeyword",
             },
           },
         },
-        Node {
+        {
+          "accessibility": null,
           "computed": false,
           "end": 96,
-          "key": Node {
+          "key": {
+            "decorators": [],
             "end": 87,
-            "loc": SourceLocation {
-              "end": Position {
-                "column": 36,
-                "index": 87,
-                "line": 4,
-              },
-              "filename": undefined,
-              "identifierName": "msg",
-              "start": Position {
-                "column": 33,
-                "index": 84,
-                "line": 4,
-              },
-            },
             "name": "msg",
+            "optional": false,
             "start": 84,
             "type": "Identifier",
+            "typeAnnotation": null,
           },
-          "loc": SourceLocation {
-            "end": Position {
-              "column": 45,
-              "index": 96,
-              "line": 4,
-            },
-            "filename": undefined,
-            "identifierName": undefined,
-            "start": Position {
-              "column": 33,
-              "index": 84,
-              "line": 4,
-            },
-          },
+          "optional": false,
+          "readonly": false,
           "start": 84,
+          "static": false,
           "type": "TSPropertySignature",
-          "typeAnnotation": Node {
+          "typeAnnotation": {
             "end": 95,
-            "loc": SourceLocation {
-              "end": Position {
-                "column": 44,
-                "index": 95,
-                "line": 4,
-              },
-              "filename": undefined,
-              "identifierName": undefined,
-              "start": Position {
-                "column": 36,
-                "index": 87,
-                "line": 4,
-              },
-            },
             "start": 87,
             "type": "TSTypeAnnotation",
-            "typeAnnotation": Node {
+            "typeAnnotation": {
               "end": 95,
-              "loc": SourceLocation {
-                "end": Position {
-                  "column": 44,
-                  "index": 95,
-                  "line": 4,
-                },
-                "filename": undefined,
-                "identifierName": undefined,
-                "start": Position {
-                  "column": 38,
-                  "index": 89,
-                  "line": 4,
-                },
-              },
               "start": 89,
               "type": "TSStringKeyword",
             },
@@ -850,181 +359,56 @@ exports[`test Vine compiler analyze > analyze vine slots definition 1`] = `
     },
   },
   "header": {
-    "props": Node {
+    "props": {
       "end": 153,
-      "loc": SourceLocation {
-        "end": Position {
-          "column": 47,
-          "index": 153,
-          "line": 5,
-        },
-        "filename": undefined,
-        "identifierName": undefined,
-        "start": Position {
-          "column": 20,
-          "index": 126,
-          "line": 5,
-        },
-      },
       "members": [
-        Node {
+        {
+          "accessibility": null,
           "computed": false,
           "end": 151,
-          "key": Node {
+          "key": {
+            "decorators": [],
             "end": 133,
-            "loc": SourceLocation {
-              "end": Position {
-                "column": 27,
-                "index": 133,
-                "line": 5,
-              },
-              "filename": undefined,
-              "identifierName": "align",
-              "start": Position {
-                "column": 22,
-                "index": 128,
-                "line": 5,
-              },
-            },
             "name": "align",
+            "optional": false,
             "start": 128,
             "type": "Identifier",
+            "typeAnnotation": null,
           },
-          "loc": SourceLocation {
-            "end": Position {
-              "column": 45,
-              "index": 151,
-              "line": 5,
-            },
-            "filename": undefined,
-            "identifierName": undefined,
-            "start": Position {
-              "column": 22,
-              "index": 128,
-              "line": 5,
-            },
-          },
+          "optional": false,
+          "readonly": false,
           "start": 128,
+          "static": false,
           "type": "TSPropertySignature",
-          "typeAnnotation": Node {
+          "typeAnnotation": {
             "end": 151,
-            "loc": SourceLocation {
-              "end": Position {
-                "column": 45,
-                "index": 151,
-                "line": 5,
-              },
-              "filename": undefined,
-              "identifierName": undefined,
-              "start": Position {
-                "column": 27,
-                "index": 133,
-                "line": 5,
-              },
-            },
             "start": 133,
             "type": "TSTypeAnnotation",
-            "typeAnnotation": Node {
+            "typeAnnotation": {
               "end": 151,
-              "loc": SourceLocation {
-                "end": Position {
-                  "column": 45,
-                  "index": 151,
-                  "line": 5,
-                },
-                "filename": undefined,
-                "identifierName": undefined,
-                "start": Position {
-                  "column": 29,
-                  "index": 135,
-                  "line": 5,
-                },
-              },
               "start": 135,
               "type": "TSUnionType",
               "types": [
-                Node {
+                {
                   "end": 141,
-                  "literal": Node {
+                  "literal": {
                     "end": 141,
-                    "extra": {
-                      "raw": "'left'",
-                      "rawValue": "left",
-                    },
-                    "loc": SourceLocation {
-                      "end": Position {
-                        "column": 35,
-                        "index": 141,
-                        "line": 5,
-                      },
-                      "filename": undefined,
-                      "identifierName": undefined,
-                      "start": Position {
-                        "column": 29,
-                        "index": 135,
-                        "line": 5,
-                      },
-                    },
+                    "raw": "'left'",
                     "start": 135,
-                    "type": "StringLiteral",
+                    "type": "Literal",
                     "value": "left",
-                  },
-                  "loc": SourceLocation {
-                    "end": Position {
-                      "column": 35,
-                      "index": 141,
-                      "line": 5,
-                    },
-                    "filename": undefined,
-                    "identifierName": undefined,
-                    "start": Position {
-                      "column": 29,
-                      "index": 135,
-                      "line": 5,
-                    },
                   },
                   "start": 135,
                   "type": "TSLiteralType",
                 },
-                Node {
+                {
                   "end": 151,
-                  "literal": Node {
+                  "literal": {
                     "end": 151,
-                    "extra": {
-                      "raw": "'right'",
-                      "rawValue": "right",
-                    },
-                    "loc": SourceLocation {
-                      "end": Position {
-                        "column": 45,
-                        "index": 151,
-                        "line": 5,
-                      },
-                      "filename": undefined,
-                      "identifierName": undefined,
-                      "start": Position {
-                        "column": 38,
-                        "index": 144,
-                        "line": 5,
-                      },
-                    },
+                    "raw": "'right'",
                     "start": 144,
-                    "type": "StringLiteral",
+                    "type": "Literal",
                     "value": "right",
-                  },
-                  "loc": SourceLocation {
-                    "end": Position {
-                      "column": 45,
-                      "index": 151,
-                      "line": 5,
-                    },
-                    "filename": undefined,
-                    "identifierName": undefined,
-                    "start": Position {
-                      "column": 38,
-                      "index": 144,
-                      "line": 5,
-                    },
                   },
                   "start": 144,
                   "type": "TSLiteralType",

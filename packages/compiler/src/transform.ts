@@ -1,6 +1,6 @@
 import type { SingleFnCompTransformCtx, TransformContext } from './transform/steps'
 import type { VineCompilerHooks, VineFileCtx } from './types'
-import { isBlockStatement } from '@babel/types'
+import { isBlockStatement } from './ast'
 import {
 } from './constants'
 import {
@@ -157,12 +157,15 @@ export function transformFile(
       continue
     }
 
+    const firstStmt = vineCompFnBody.body.find(
+      stmt => !(stmt.type === 'ExpressionStatement' && 'directive' in stmt && stmt.directive === 'use vapor'),
+    ) ?? vineCompFnBody.body[0]
     const fnTransformCtx: SingleFnCompTransformCtx = {
       vineCompFnCtx,
       vineCompFnBody,
       vineCompFnStart: vineCompFnCtx.fnDeclNode.start!,
       vineCompFnEnd: vineCompFnCtx.fnDeclNode.end!,
-      firstStmt: vineCompFnBody.body[0],
+      firstStmt,
       lastStmt: vineCompFnBody.body[vineCompFnBody.body.length - 1],
       hasAwait: false,
       vueImportsSpecs: createVueImportsSpecs(

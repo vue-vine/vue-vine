@@ -4,13 +4,15 @@ import type {
   VineStyleValidArg,
 } from '../types'
 import type { InternalAnalyzeRunner } from './types'
+import hashId from 'hash-sum'
 import {
+  getNodeLocation,
+  getTemplateElementContentRange,
   isIdentifier,
   isStringLiteral,
   isTaggedTemplateExpression,
   isTemplateLiteral,
-} from '@babel/types'
-import hashId from 'hash-sum'
+} from '../ast'
 import { SUPPORTED_STYLE_FILE_EXTS } from '../constants'
 import { vineErr } from '../diagnostics'
 import { parseCssVars } from '../style/analyze-css-vars'
@@ -25,17 +27,17 @@ function getVineStyleSource(vineStyleArg: VineStyleValidArg) {
       styleLang = tag.name as VineStyleLang
       const styleSourceNode = vineStyleArg.quasi.quasis[0]
       styleSource = styleSourceNode.value.raw
-      range = [styleSourceNode.start!, styleSourceNode.end!]
+      range = getTemplateElementContentRange(styleSourceNode)
     }
   }
   else if (isStringLiteral(vineStyleArg)) {
     styleSource = vineStyleArg.value
-    range = [vineStyleArg.start!, vineStyleArg.end!]
+    range = [vineStyleArg.start, vineStyleArg.end]
   }
   else if (isTemplateLiteral(vineStyleArg)) {
     const styleSourceNode = vineStyleArg.quasis[0]
     styleSource = styleSourceNode.value.raw
-    range = [styleSourceNode.start!, styleSourceNode.end!]
+    range = getTemplateElementContentRange(styleSourceNode)
   }
   return {
     styleSource,
@@ -99,7 +101,7 @@ export const analyzeVineStyle: InternalAnalyzeRunner = (
         vineCompilerHooks.onError(
           vineErr({ vineFileCtx, vineCompFnCtx }, {
             msg: 'Invalid external style file',
-            location: vineStyleArg.loc,
+            location: getNodeLocation(vineFileCtx, vineStyleArg),
           }),
         )
       }

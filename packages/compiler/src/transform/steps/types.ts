@@ -1,4 +1,4 @@
-import type { BlockStatement, Node } from '@babel/types'
+import type { BlockLikeStatement, Node } from '../../ast'
 import type {
   MergedImportsMap,
   TemplateCompileComposer,
@@ -21,7 +21,7 @@ export interface SingleFnCompTransformCtx {
   vineCompFnCtx: VineCompFnCtx
   hasAwait: boolean
   vueImportsSpecs: Map<string, string>
-  vineCompFnBody: BlockStatement
+  vineCompFnBody: BlockLikeStatement
   vineCompFnStart: number
   vineCompFnEnd: number
   firstStmt: Node

@@ -307,49 +307,18 @@ function MyComp() {
     ).toMatchInlineSnapshot(`
       {
         "modelModifiersName": "countModifiers",
-        "modelNameAstNode": Node {
+        "modelNameAstNode": {
           "end": 177,
-          "extra": {
-            "raw": "'count'",
-            "rawValue": "count",
-          },
-          "loc": SourceLocation {
-            "end": Position {
-              "column": 41,
-              "index": 177,
-              "line": 5,
-            },
-            "filename": undefined,
-            "identifierName": undefined,
-            "start": Position {
-              "column": 34,
-              "index": 170,
-              "line": 5,
-            },
-          },
+          "raw": "'count'",
           "start": 170,
-          "type": "StringLiteral",
+          "type": "Literal",
           "value": "count",
         },
         "modelOptions": undefined,
         "modifiersTypeParameter": undefined,
         "modifiersVarName": undefined,
-        "typeParameter": Node {
+        "typeParameter": {
           "end": 168,
-          "loc": SourceLocation {
-            "end": Position {
-              "column": 32,
-              "index": 168,
-              "line": 5,
-            },
-            "filename": undefined,
-            "identifierName": undefined,
-            "start": Position {
-              "column": 26,
-              "index": 162,
-              "line": 5,
-            },
-          },
           "start": 162,
           "type": "TSNumberKeyword",
         },

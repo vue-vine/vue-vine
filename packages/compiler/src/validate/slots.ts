@@ -1,25 +1,24 @@
 import type {
-  ArrayPattern,
   CallExpression,
   Identifier,
-  ObjectPattern,
-  RestElement,
+  ParamPattern,
   SourceLocation,
   TSMethodSignature,
   TSPropertySignature,
   TSTypeAnnotation,
   TSTypeLiteral,
-} from '@babel/types'
+} from '../ast'
 import type { MacroCallRecord } from '../ast-collect'
 import type { MacroAssertCtx } from '../types'
 import type { InternalMacroAssertCtx } from './shared'
 import {
+  getNodeLocation,
   isIdentifier,
   isTSFunctionType,
   isTSMethodSignature,
   isTSPropertySignature,
   isTSTypeLiteral,
-} from '@babel/types'
+} from '../ast'
 import { vineErr } from '../diagnostics'
 import {
   assertMacroCanOnlyHaveOneTypeParam,
@@ -32,7 +31,7 @@ import {
  */
 function assertSlotFunctionSignature(
   validatorCtx: MacroAssertCtx,
-  params: Array<Identifier | RestElement | ArrayPattern | ObjectPattern>,
+  params: ParamPattern[],
   errorLocation: SourceLocation | null | undefined,
 ) {
   // Empty parameter in vineSlots declaration is allowed
@@ -73,7 +72,7 @@ function assertSlotFunctionSignature(
               }\``
               : ''
           }`,
-          location: firstParam?.loc,
+          location: getNodeLocation(vineFileCtx, firstParam),
         },
       ),
     )
@@ -87,7 +86,7 @@ function assertSlotFunctionSignature(
         { vineFileCtx },
         {
           msg: errMsg,
-          location: firstParam.loc,
+          location: getNodeLocation(vineFileCtx, firstParam),
         },
       ),
     )
@@ -104,7 +103,7 @@ function assertSlotMethodSignature(
   return assertSlotFunctionSignature(
     validatorCtx,
     methodSignature.params,
-    methodSignature.loc,
+    getNodeLocation(validatorCtx.vineFileCtx, methodSignature),
   )
 }
 
@@ -120,7 +119,7 @@ function assertSlotPropertySignature(
         { vineFileCtx },
         {
           msg: 'Properties of `vineSlots` can only have function type annotation',
-          location: propertySignature.loc,
+          location: getNodeLocation(vineFileCtx, propertySignature),
         },
       ),
     )
@@ -130,7 +129,7 @@ function assertSlotPropertySignature(
   return assertSlotFunctionSignature(
     validatorCtx,
     typeAnnotation.params,
-    typeAnnotation.loc,
+    getNodeLocation(vineFileCtx, typeAnnotation),
   )
 }
 
@@ -154,7 +153,7 @@ export function assertVineSlotsUsage(
           { vineFileCtx },
           {
             msg: 'Vue Vine component function\'s vineSlots type must be object literal!',
-            location: theOnlyTypeParam?.loc,
+            location: getNodeLocation(vineFileCtx, theOnlyTypeParam),
           },
         ),
       )
@@ -180,7 +179,7 @@ export function assertVineSlotsUsage(
           { vineFileCtx },
           {
             msg: 'Every property of Vue Vine component function\'s `vineSlots` type must be function signature',
-            location: theOnlyTypeParam?.loc,
+            location: getNodeLocation(vineFileCtx, theOnlyTypeParam),
           },
         ),
       )

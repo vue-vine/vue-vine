@@ -1,13 +1,13 @@
+import type { BindingTypes } from '@vue/compiler-dom'
 import type {
   ArrayPattern,
-  Declaration,
+  Directive,
   Identifier,
   Node,
   ObjectPattern,
   Statement,
   VariableDeclaration,
-} from '@babel/types'
-import type { BindingTypes } from '@vue/compiler-dom'
+} from '../ast'
 import type { VineFileAstCollection } from '../ast-collect'
 import type {
   VineAnalyzeCtx as AnalyzeCtx,
@@ -16,8 +16,13 @@ import type {
 } from '../types'
 import type { InternalAnalyzeRunner, TopLevelBindingEntry } from './types'
 import {
+  canNeverBeRef,
+  getFunctionPickedInfos,
+  getImportStatements,
+  getNodeLocation,
   isArrayPattern,
   isBlockStatement,
+  isCallOf,
   isClassDeclaration,
   isDeclaration,
   isExportDefaultDeclaration,
@@ -28,19 +33,13 @@ import {
   isImportNamespaceSpecifier,
   isImportSpecifier,
   isObjectPattern,
+  isStaticNode,
   isStringLiteral,
   isTSEnumDeclaration,
   isVariableDeclaration,
   isVariableDeclarator,
-} from '@babel/types'
-import {
-  canNeverBeRef,
-  getFunctionPickedInfos,
-  getImportStatements,
-  isCallOf,
-  isStaticNode,
   isVineCompFnDecl,
-} from '../babel-helpers/ast'
+} from '../ast'
 import { VineBindingTypes } from '../constants'
 import { isImportUsed } from '../template/import-usage-check'
 
@@ -69,10 +68,10 @@ function walkPattern(
     registerBinding(bindings, node.argument as Identifier, type)
   }
   else if (node.type === 'ObjectPattern') {
-    walkObjectPattern(node, bindings, isConst)
+    walkObjectPattern(node as ObjectPattern, bindings, isConst)
   }
   else if (node.type === 'ArrayPattern') {
-    walkArrayPattern(node, bindings, isConst)
+    walkArrayPattern(node as ArrayPattern, bindings, isConst)
   }
   else if (node.type === 'AssignmentPattern') {
     if (node.left.type === 'Identifier') {
@@ -105,8 +104,8 @@ function walkObjectPattern(
   isConst: boolean,
 ) {
   for (const p of node.properties) {
-    if (p.type === 'ObjectProperty') {
-      if (p.key.type === 'Identifier' && p.key === p.value) {
+    if (p.type === 'Property') {
+      if (p.shorthand && p.key.type === 'Identifier') {
         // Shorthand: `const { x } = ...`
         const type = isConst
           ? VineBindingTypes.SETUP_MAYBE_REF
@@ -208,7 +207,7 @@ function analyzeVariableDeclarationForBindings(
 
 function analyzeVineFnBodyStmtForBindings(
   analyzeCtx: AnalyzeCtx,
-  stmt: Statement,
+  stmt: Statement | Directive,
 ) {
   const { vineCompFnCtx } = analyzeCtx
   let isAllLiteral = false
@@ -236,7 +235,7 @@ export function computeTopLevelBindings(
 ): TopLevelBindingEntry[] {
   const entries: TopLevelBindingEntry[] = []
   for (const stmt of vineFileCtx.root.program.body) {
-    if (!isDeclaration(stmt)) {
+    if (!isDeclaration(stmt) && !isExportNamedDeclaration(stmt) && !isExportDefaultDeclaration(stmt)) {
       continue
     }
     const pickedInfos = fileAstCollection.fnDeclInfos.get(stmt)
@@ -254,7 +253,7 @@ export function computeTopLevelBindings(
       continue
     }
 
-    let declStmt: Declaration = stmt
+    let declStmt: Node = stmt
     if (
       (isExportDefaultDeclaration(declStmt)
         || isExportNamedDeclaration(declStmt))
@@ -275,7 +274,7 @@ export function computeTopLevelBindings(
           // Support destructured top-level declarations
           else if (isObjectPattern(decl.id)) {
             for (const p of decl.id.properties) {
-              if (p.type === 'ObjectProperty' && isIdentifier(p.key)) {
+              if (p.type === 'Property' && isIdentifier(p.key)) {
                 entries.push({ name: p.key.name, type: bindingType, overwrite: false })
               }
               else if (p.type === 'RestElement' && isIdentifier(p.argument)) {
@@ -410,5 +409,5 @@ export function analyzeFileImportStmts(
     }
   }
   const lastImportStmt = fileImportStmts[fileImportStmts.length - 1]
-  vineFileCtx.importsLastLine = lastImportStmt.loc
+  vineFileCtx.importsLastLine = getNodeLocation(vineFileCtx, lastImportStmt)
 }

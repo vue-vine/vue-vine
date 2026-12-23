@@ -1,5 +1,4 @@
 import type { VineStyleLang } from '../types'
-import { traverse } from '@babel/types'
 import { makeMap } from './makeMap'
 
 const camelizeRE = /-(\w)/g
@@ -69,24 +68,7 @@ export const isBuiltInDirective: (str: string) => boolean = /* #__PURE__ */ make
   'bind,cloak,else-if,else,for,html,if,model,on,once,pre,show,slot,text,memo',
 )
 
-export class ExitTraverseError extends Error {
-  constructor() {
-    super('ExitTraverse')
-  }
-}
-export const exitTraverse: ExitTraverseError = new ExitTraverseError()
-export const _breakableTraverse: typeof traverse = (node, handlers) => {
-  try {
-    return traverse(node, handlers)
-  }
-  catch (e) {
-    if (e instanceof ExitTraverseError) {
-      return
-    }
-    // else:
-    throw e
-  }
-}
+export { _breakableTraverse, exitTraverse, ExitTraverseError } from '../ast'
 
 export function isBasicBoolTypeNames(type: string): boolean {
   return [

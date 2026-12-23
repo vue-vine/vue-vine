@@ -6,7 +6,7 @@ import type { CodeSegment, VineCodeInformation, VineCompFn, VueVineVirtualCode }
 import { VineBindingTypes } from '@vue-vine/compiler'
 import { generateTemplate } from '@vue/language-core'
 import { toString } from 'muggle-string'
-import { getFirstStatementStartOffset, isBlockStatementNode } from './ast-utils'
+import { getFirstStatementStartOffset, getTemplateElementContentRange, isBlockStatementNode } from './ast-utils'
 import { CodeGenerator, needsQuotes } from './codegen'
 import { createSourceVirtualCode, createStyleEmbeddedCodes, createTemplateHTMLEmbeddedCodes } from './embedded-codes'
 import { generateVLSContext } from './injectTypes'
@@ -110,6 +110,7 @@ function generateTemplateVirtualCode(
   const segments: CodeSegment[] = []
 
   for (const quasi of vineCompFn.templateStringNode!.quasi.quasis) {
+    const [quasiStart, quasiEnd] = getTemplateElementContentRange(quasi)
     segments.push('\n// --- Start: Template virtual code\n')
 
     // Insert all component bindings to __VLS_ctx
@@ -182,8 +183,8 @@ function generateTemplateVirtualCode(
         name: 'template',
         start: vineCompFn.templateStringNode!.start!,
         end: vineCompFn.templateStringNode!.end!,
-        startTagEnd: quasi.start!,
-        endTagStart: quasi.end!,
+        startTagEnd: quasiStart,
+        endTagStart: quasiEnd,
         lang: 'html',
         content: vineCompFn.templateSource,
         attrs: {},
@@ -211,7 +212,7 @@ function generateTemplateVirtualCode(
         segments.push([
           segment[0],
           undefined,
-          segment[2] + quasi.start!,
+          segment[2] + quasiStart,
           segment[3],
         ])
       }

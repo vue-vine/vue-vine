@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { findVineCompFnDecls } from '../src/babel-helpers/ast'
+import { findVineCompFnDecls } from '../src/ast'
 import { compileVineTypeScriptFile } from '../src/index'
 import { validateVine } from '../src/validate'
 import { createMockTransformCtx } from './test-utils'

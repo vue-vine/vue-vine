@@ -48,12 +48,11 @@ catalogs:
     typescript: npm:@typescript/typescript6@^6.0.2
     yoctocolors: ^2.2.0
   compiler:
-    '@babel/parser': ^8.1.9
-    '@babel/types': ^8.1.8
     estree-walker: ^3.0.3
     get-tsconfig: ^4.14.3
     magic-string: ^1.5.3
     merge-source-map: ^1.1.0
+    oxc-parser: ^0.164.0
     postcss: ^8.5.35
     postcss-selector-parser: ^7.2.1
     source-map-js: ^1.2.1

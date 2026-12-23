@@ -1,12 +1,12 @@
-import type { AwaitExpression, Node } from '@babel/types'
+import type { AwaitExpression, Node } from '../ast'
 import type { MergedImportsMap, NamedImportSpecifierMeta } from '../template/compose'
 import {
   isAwaitExpression,
   isBlockStatement,
   isExpressionStatement,
   isVariableDeclaration,
-  traverse,
-} from '@babel/types'
+  traverseAst,
+} from '../ast'
 import { EXPECTED_ERROR } from '../constants'
 
 export function mayContainAwaitExpr(vineFnBodyStmt: Node): {
@@ -30,7 +30,7 @@ export function mayContainAwaitExpr(vineFnBodyStmt: Node): {
   )
 
   try {
-    traverse(vineFnBodyStmt, (descendant) => {
+    traverseAst(vineFnBodyStmt, (descendant) => {
       if (isBlockStatement(descendant)) {
         throw new Error(EXPECTED_ERROR)
       }
