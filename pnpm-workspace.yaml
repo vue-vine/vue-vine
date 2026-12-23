@@ -30,7 +30,7 @@ catalogs:
   cli:
     '@changesets/cli': ^3.0.3
     '@clack/prompts': ^1.8.1
-    '@typescript/native': npm:typescript@~7.0.2
+    '@typescript/native': npm:typescript@~7.1.2
     clerc: ^1.3.1
     consola: ^3.4.2
     debug: ^4.4.3
@@ -42,25 +42,25 @@ catalogs:
     rollup: ^4.63.4
     simple-git-hooks: ^2.14.0
     tree-kill: ^1.2.2
-    tsdown: ^0.23.0
-    tsx: ^4.23.15
+    tsdown: ^0.23.11
+    tsx: ^4.23.16
     typescript: npm:@typescript/typescript6@^6.0.2
     yoctocolors: ^2.2.0
   compiler:
-    '@babel/parser': ^8.0.6
-    '@babel/types': ^8.0.6
+    '@babel/parser': ^8.1.9
+    '@babel/types': ^8.1.8
     estree-walker: ^3.0.3
     get-tsconfig: ^4.14.3
-    magic-string: ^1.4.1
+    magic-string: ^1.5.3
     merge-source-map: ^1.1.0
-    postcss: ^8.5.28
-    postcss-selector-parser: ^7.1.6
+    postcss: ^8.5.35
+    postcss-selector-parser: ^7.2.1
     source-map-js: ^1.2.1
     ts-morph: ^28.0.0
   docs:
-    oxc-minify: ^0.151.0
+    oxc-minify: ^0.164.0
     shiki: ^4.4.3
-    vitepress: ^2.0.0-alpha.20
+    vitepress: ^2.0.0-alpha.21
     vitepress-plugin-group-icons: ^1.7.6
   icons:
     '@iconify-json/carbon': ^1.2.27
@@ -88,20 +88,20 @@ catalogs:
   nuxt-libs:
     '@nuxt/devtools': ^3.4.2
     '@nuxt/eslint-config': ^1.17.0
-    '@nuxt/kit': ~4.5.2
-    '@nuxt/module-builder': ^1.0.3
-    '@nuxt/schema': ~4.5.2
-    '@nuxt/test-utils': ^4.3.2
-    nuxt: ~4.5.2
-    vitest: 5.0.1 # @nuxt/test-utils requires Vitest v4
+    '@nuxt/kit': ~4.7.1
+    '@nuxt/module-builder': ^1.0.4
+    '@nuxt/schema': ~4.7.1
+    '@nuxt/test-utils': ^4.5.0
+    nuxt: ~4.7.1
+    vitest: 5.1.2 # Keep aligned with vitest-libs
   rsstack:
-    '@rsbuild/core': ^2.2.8
-    '@rsbuild/plugin-sass': ^2.0.1
-    '@rspack/core': ^2.2.6
+    '@rsbuild/core': ^2.3.10
+    '@rsbuild/plugin-sass': ^2.1.0
+    '@rspack/core': ^2.3.7
   styles:
     sass: ^1.104.1
-    tailwindcss: ^4.3.3
-    unocss: ^66.10.5
+    tailwindcss: ^4.3.5
+    unocss: ^66.14.0
   types:
     '@types/debug': ^4.1.13
     '@types/estree': ^1.0.9
@@ -127,25 +127,25 @@ catalogs:
     semver: ^7.8.5
     yaml: ^2.9.1
   vite-ecosystem:
-    '@tailwindcss/vite': ^4.3.3
-    '@vitejs/plugin-vue': ^6.0.9
-    '@vitejs/plugin-vue-jsx': ^5.1.6
-    rolldown: ^1.2.9
+    '@tailwindcss/vite': ^4.3.5
+    '@vitejs/plugin-vue': ^6.1.2
+    '@vitejs/plugin-vue-jsx': ^5.1.8
+    rolldown: ^1.5.1
     unplugin-auto-import: ^21.1.0
-    vite: ^8.3.0
-    vite-plugin-inspect: ^12.0.2
+    vite: ^8.4.5
+    vite-plugin-inspect: ^12.1.0
   vitest-libs:
     jsdom: ^30.1.1
-    playwright-chromium: ^1.63.0
+    playwright-chromium: ^1.66.1
     # eslint-disable-next-line pnpm/yaml-no-duplicate-catalog-item
-    vitest: 5.0.1 # Keep aligned with nuxt-libs; caret floats break eslint-vitest-rule-tester peers
+    vitest: 5.1.2 # Keep aligned with nuxt-libs; caret floats break eslint-vitest-rule-tester peers
   volar:
-    '@volar/language-core': &volar-libs 2.4.28
+    '@volar/language-core': &volar-libs 2.4.35
     '@volar/language-server': *volar-libs
     '@volar/language-service': *volar-libs
     '@volar/typescript': *volar-libs
     '@volar/vscode': *volar-libs
-    volar-service-css: &volar-services 0.0.71
+    volar-service-css: &volar-services 0.0.72
     volar-service-emmet: *volar-services
     volar-service-html: *volar-services
     volar-service-typescript: *volar-services
@@ -158,16 +158,16 @@ catalogs:
     vscode-languageserver-textdocument: ^1.0.14
     vscode-uri: ^3.2.0
   vue-libs:
-    '@vue/compiler-core': &vue 3.6.0-rc.9
+    '@vue/compiler-core': &vue 3.6.0-rc.20
     '@vue/compiler-dom': *vue
     '@vue/compiler-ssr': *vue
     '@vue/compiler-vapor': *vue
-    '@vue/language-core': &vue-lang-tools 3.3.8
+    '@vue/language-core': &vue-lang-tools 3.4.4
     '@vue/language-service': *vue-lang-tools
     '@vue/shared': *vue
-    '@vue/test-utils': ^2.5.1
-    '@vueuse/core': ^15.0.0
-    pinia: ^4.0.3
+    '@vue/test-utils': ^2.6.0
+    '@vueuse/core': ^15.1.0
+    pinia: ^4.1.1
     vue: *vue
-    vue-router: ^5.3.1
+    vue-router: ^5.7.6
     vue-tsc: *vue-lang-tools

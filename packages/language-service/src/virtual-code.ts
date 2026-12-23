@@ -169,8 +169,14 @@ function generateTemplateVirtualCode(
         content: vineCompFn.templateSource,
         attrs: {},
       },
+      scriptLang: 'ts',
+      importedComponents: setupConsts,
       setupConsts,
       setupRefs,
+      setupBindings: new Set(),
+      localDirectives: new Set(),
+      directivesOptionKeys: undefined,
+      dotValueBindings: new Set(),
       inheritAttrs: false,
 
       // Slots type virtual code helper

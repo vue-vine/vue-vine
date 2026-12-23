@@ -2000,6 +2000,7 @@ import {
   openBlock as _openBlock,
   createElementBlock as _createElementBlock,
   defineVaporComponent as _defineVaporComponent,
+  enableScopeId as _enableScopeId,
   template as _template,
 } from "vue";
 
@@ -2070,6 +2071,7 @@ export const MyVaporCompOne = (() => {
       '" alt=vapor-sample-srcset>',
     2,
   );
+  _enableScopeId();
   const __vine = _defineVaporComponent({
     name: "MyVaporCompOne",
     /* No props */
@@ -2095,6 +2097,7 @@ export const MyVaporCompTwo = (() => {
     "<div data-v-1997494c>This is another vapor component",
     3,
   );
+  _enableScopeId();
   const __vine = _defineVaporComponent({
     name: "MyVaporCompTwo",
     /* No props */
