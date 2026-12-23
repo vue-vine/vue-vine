@@ -1,14 +1,14 @@
-import type { BlockStatement } from '@babel/types'
 import type { VineFileCtx } from '@vue-vine/compiler'
 import type { Mapping, VueCompilerOptions } from '@vue/language-core'
 import type { Segment } from 'muggle-string'
 import type ts from 'typescript'
 import type { CodeSegment, VineCodeInformation, VineCompFn, VueVineVirtualCode } from './shared'
-import { isBlockStatement } from '@babel/types'
 import { VineBindingTypes } from '@vue-vine/compiler'
 import { generateTemplate } from '@vue/language-core'
 import { toString } from 'muggle-string'
-import { CodeGenerator, createSourceVirtualCode, createStyleEmbeddedCodes, createTemplateHTMLEmbeddedCodes, needsQuotes } from './codegen'
+import { getFirstStatementStartOffset, isBlockStatementNode } from './ast-utils'
+import { CodeGenerator, needsQuotes } from './codegen'
+import { createSourceVirtualCode, createStyleEmbeddedCodes, createTemplateHTMLEmbeddedCodes } from './embedded-codes'
 import { generateVLSContext } from './injectTypes'
 import { analyzeVineForVirtualCode } from './vine-ctx'
 
@@ -237,20 +237,10 @@ function generateComponentVirtualCode(
   // Write out the component function's formal parameters
   segments.push(...collectSegments(codegen.componentPropsAndContext(vineCompFn)))
 
-  const isVineCompHasFnBlock = isBlockStatement(vineCompFn.fnItselfNode?.body)
-  if (isVineCompHasFnBlock) {
-    // Generate until the first function body statement
-    const firstStmt = (vineCompFn.fnItselfNode?.body as BlockStatement).body[0]
-    let blockStartPos = firstStmt.start!
-
-    // If the first statement has JSDoc,
-    // the start position should be the start of the JSDoc
-    if (firstStmt.leadingComments?.length) {
-      const jsDocStartPos = firstStmt.leadingComments[0].start!
-      if (jsDocStartPos < blockStartPos) {
-        blockStartPos = jsDocStartPos
-      }
-    }
+  const fnBody = vineCompFn.fnItselfNode?.body
+  if (isBlockStatementNode(fnBody)) {
+    // Generate until the first function body statement (or its leading JSDoc)
+    const blockStartPos = getFirstStatementStartOffset(fnBody, codegen.snapshotContent)
 
     segments.push(...collectSegments(codegen.scriptUntil(blockStartPos)))
     segments.push(...collectSegments(codegen.prefixVirtualCode(vineCompFn)))
