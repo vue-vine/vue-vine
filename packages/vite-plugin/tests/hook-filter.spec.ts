@@ -33,7 +33,7 @@ describe('vite:vue-vine Rolldown hook filters', () => {
 
     const shouldTransform = (id: string) => include.test(id) && !exclude.test(id)
 
-    // Matches .vine and .vine.ts files (with or without standard Vite query params)
+    // Matches .vine files (for compilation) and legacy .vine.ts files (to emit migration error)
     expect(shouldTransform('/src/app.vine')).toBe(true)
     expect(shouldTransform('/src/app.vine.ts')).toBe(true)
     expect(shouldTransform('/src/app.vine?v=12345')).toBe(true)
@@ -111,5 +111,22 @@ describe('vite:vue-vine Rolldown hook filters', () => {
     await expect(
       transformHandler('.a { color: red }', '/src/app.vine?type=vine-style-external&scopeId=abc'),
     ).resolves.toBeUndefined()
+  })
+
+  it('throws a v2 migration error when transform encounters a legacy .vine.ts file', async () => {
+    const plugin = getPlugin()
+    const transformHandler = (plugin.transform as {
+      handler: (code: string, id: string) => Promise<unknown>
+    }).handler
+
+    const expectedError = '[Vue Vine v2] ".vine.ts" is no longer supported in Vue Vine 2.0 (TypeScript 7.1 Content Mappers reject extensions ending in ".ts"). Please rename your files to ".vine" or stay on vue-vine@1.7.x.'
+
+    await expect(
+      transformHandler('export function App() { return vine`<div />` }', '/src/app.vine.ts'),
+    ).rejects.toThrow(expectedError)
+
+    await expect(
+      transformHandler('export function App() { return vine`<div />` }', '/src/app.vine.ts?t=67890&import'),
+    ).rejects.toThrow(expectedError)
   })
 })

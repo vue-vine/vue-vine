@@ -4,7 +4,7 @@ import VueVineESLintPlugin, { vineParser } from '@vue-vine/eslint-plugin'
 function vueVineESLintConfigFactory(): Linter.Config[] {
   return [
     {
-      files: ['**/*.vine', '**/*.vine.ts'],
+      files: ['**/*.vine'],
       plugins: {
         'vue-vine': VueVineESLintPlugin,
       },
@@ -12,7 +12,7 @@ function vueVineESLintConfigFactory(): Linter.Config[] {
         parser: vineParser,
       },
       rules: {
-        // TypeScript checks undefined identifiers in .vine/.vine.ts files
+        // TypeScript checks undefined identifiers in .vine files
         'no-undef': 'off',
         // Banned some built-in rules that not compatible with Vine
         'prefer-template': 'off',

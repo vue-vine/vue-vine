@@ -109,6 +109,70 @@ export const comp = Greeting
     expect(res.status).toBe(0)
   })
 
+  it('type-checks child component emits and slots without TS2339 on context', () => {
+    const proj = join(workDir, 'emits-slots-proj')
+    mkdirSync(join(proj, 'src'), { recursive: true })
+
+    writeFileSync(
+      join(proj, 'tsconfig.json'),
+      JSON.stringify({
+        compilerOptions: {
+          target: 'ESNext',
+          module: 'ESNext',
+          moduleResolution: 'bundler',
+          strict: true,
+          noEmit: true,
+          skipLibCheck: true,
+        },
+        contentMappers: [
+          {
+            package: '@vue-vine/content-mapper',
+            extensions: ['.vine'],
+          },
+        ],
+        include: ['src/**/*.vine'],
+      }, null, 2),
+    )
+
+    writeFileSync(
+      join(proj, 'src/EmitsAndSlots.vine'),
+      `import { ref } from 'vue'
+
+function ChildEmits() {
+  const emits = vineEmits<{
+    foo: [string]
+  }>()
+  return vine\`
+    <button @click="emits('foo', 'hi')">click</button>
+  \`
+}
+
+function ChildPlain() {
+  return vine\`
+    <div><slot /></div>
+  \`
+}
+
+export function Parent() {
+  const count = ref(0)
+  const onFoo = (val: string) => {
+    if (val) count.value++
+  }
+  return vine\`
+    <div>
+      <ChildEmits @foo="onFoo" />
+      <ChildPlain><span>hello</span></ChildPlain>
+    </div>
+  \`
+}
+`,
+    )
+
+    const res = runTs7(['-p', 'tsconfig.json', '--runExternalCode'], proj)
+    expect(res.stdout + res.stderr).toBe('')
+    expect(res.status).toBe(0)
+  })
+
   it('reports script and template type errors mapped back to the original .vine line & column', () => {
     const proj = join(workDir, 'error-proj')
     mkdirSync(join(proj, 'src'), { recursive: true })
