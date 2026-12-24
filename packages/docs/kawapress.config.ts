@@ -98,7 +98,7 @@ export default nagi({
     ['link', { rel: 'shortcut icon', href: '/favicons/favicon.ico' }],
     ['link', { rel: 'preconnect', href: 'https://fonts.googleapis.com' }],
     ['link', { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: 'true' }],
-    ['link', { href: 'https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;600;700&display=swap', rel: 'stylesheet' }],
+    ['link', { href: 'https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap', rel: 'stylesheet' }],
     ['script', { 'defer': '', 'data-website-id': '4712c92a-d3bd-460a-941c-4315da9148f3', 'src': 'https://stats.dokduk.cc/script.js' }],
   ],
   plugins: [
