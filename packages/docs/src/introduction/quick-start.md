@@ -39,12 +39,6 @@ export default defineConfig({
 
 ## Install Rsbuild plugin
 
-::: tip 🧪 Beta Feature
-Rsbuild support is currently in **beta**.
-
-Please install the beta version and [report any issues](https://github.com/vue-vine/vue-vine/issues) you encounter.
-:::
-
 Use the plugin in `rsbuild.config.ts`:
 
 ```ts [rsbuild.config.ts]
@@ -72,16 +66,10 @@ For advanced users who need fine-grained control over loader configuration, you 
 
 ## Install Rspack loader (Advanced)
 
-::: tip 🧪 Beta Feature
-Rspack support is currently in **beta**.
-
-Please install the beta version and [report any issues](https://github.com/vue-vine/vue-vine/issues) you encounter.
-:::
-
 Install the Rspack loader:
 
 ```bash
-pnpm add -D @vue-vine/rspack-loader@beta
+pnpm add -D @vue-vine/rspack-loader
 ```
 
 Configure the loader in `rspack.config.ts`:

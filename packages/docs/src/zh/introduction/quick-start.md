@@ -39,12 +39,6 @@ export default defineConfig({
 
 ## 安装 Rsbuild 插件 {#install-rsbuild-plugin}
 
-::: tip 🧪 Beta 功能
-Rsbuild 支持目前处于 **beta** 阶段。
-
-请安装 beta 版本并[报告您遇到的任何问题](https://github.com/vue-vine/vue-vine/issues)。
-:::
-
 在 `rsbuild.config.ts` 中使用插件：
 
 ```ts [rsbuild.config.ts]
@@ -72,16 +66,10 @@ Rsbuild 插件相比 Rspack loader 提供了更简单、更高层次的集成方
 
 ## 安装 Rspack loader（高级用法） {#install-rspack-loader}
 
-::: tip 🧪 Beta 功能
-Rspack 支持目前处于 **beta** 阶段。
-
-请安装 beta 版本并[报告您遇到的任何问题](https://github.com/vue-vine/vue-vine/issues)。
-:::
-
 安装 Rspack loader：
 
 ```bash
-pnpm add -D @vue-vine/rspack-loader@beta
+pnpm add -D @vue-vine/rspack-loader
 ```
 
 在 `rspack.config.ts` 中配置 loader：
