@@ -203,14 +203,34 @@ export function* generateVineValidators(
 }
 
 /**
- * Skip vineStyle macro argument
+ * Handle vineStyle macro argument.
+ * External style imports (`vineStyle.import` / `vineStyle.import.scoped`) wrap the
+ * path literal in a dynamic `import(...)` expression so TypeScript provides file path
+ * autocomplete and Go-to-Definition directly on the string literal.
  */
 export function* generateVineStyle(
   host: MacroCodegenHost,
   macroCall: AstCallExpressionLike,
 ): Generator<CodeSegment> {
   const arg = macroCall.arguments[0]
+  if (!arg) {
+    return
+  }
+
+  const calleeCode = host.vineFileCtx.fileMagicCode.original.slice(
+    macroCall.callee.start!,
+    macroCall.callee.end!,
+  )
+  const isExternalImport = calleeCode === 'vineStyle.import' || calleeCode === 'vineStyle.import.scoped'
+
   yield* host.scriptUntil(arg.start!)
+  if (isExternalImport && isStringLiteralNode(arg)) {
+    yield '(import('
+    yield* host.scriptUntil(arg.end!)
+    yield ') as unknown as string)'
+    return
+  }
+
   yield '"..."'
   host.currentOffset = arg.end!
 }

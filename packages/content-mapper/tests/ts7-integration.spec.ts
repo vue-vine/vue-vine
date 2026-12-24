@@ -254,9 +254,10 @@ export function Parent() {
     expect(output).toContain('TS18066')
   })
 
-  it('supports bidirectional definition and reverse references on vineEmits via TS 7.1 LSP', async () => {
+  it('supports vineEmits bidirectional refs and vineStyle.import path completion via TS 7.1 LSP', async () => {
     const proj = join(workDir, 'emits-lsp-proj')
-    mkdirSync(join(proj, 'src'), { recursive: true })
+    mkdirSync(join(proj, 'src/styles'), { recursive: true })
+    writeFileSync(join(proj, 'src/styles/app.css'), '.demo { color: red; }\n')
 
     writeFileSync(
       join(proj, 'tsconfig.json'),
@@ -280,6 +281,7 @@ export function Parent() {
     )
 
     writeFileSync(join(proj, 'src/entry.ts'), `import './EmitsLsp.vine'\n`)
+    writeFileSync(join(proj, 'src/env.d.ts'), `declare module '*.css'\n`)
 
     const source = `import { ref } from 'vue'
 
@@ -423,6 +425,41 @@ export function Parent() {
       })
       expect(toLines(refsBar)).toContain(15)
       expect(toLines(refsBar)).toContain(27)
+
+      // External style import: path completion & Go-to-Definition on vineStyle.import.scoped(...)
+      const styleFilePath = join(proj, 'src/StyleImport.vine')
+      const styleSource = `export function Styled() {\n  vineStyle.import.scoped('./styles/app.css')\n  return vine\`<div class="demo" />\`\n}\n`
+      writeFileSync(styleFilePath, styleSource)
+      const styleUri = pathToFileURL(styleFilePath).href
+      send({
+        jsonrpc: '2.0',
+        method: 'textDocument/didOpen',
+        params: {
+          textDocument: { uri: styleUri, languageId: 'vine', version: 1, text: styleSource },
+        },
+      })
+      const styleDef = await request('textDocument/definition', {
+        textDocument: { uri: styleUri },
+        position: { line: 1, character: styleSource.split('\n')[1].indexOf('app.css') + 2 },
+      })
+      const styleDefUris = (Array.isArray(styleDef) ? styleDef : styleDef ? [styleDef] : []).map((d: any) => d.uri)
+      expect(styleDefUris.some((u: string) => u.endsWith('/src/styles/app.css'))).toBe(true)
+
+      const editingStyleSource = styleSource.replace('./styles/app.css', './styles/')
+      send({
+        jsonrpc: '2.0',
+        method: 'textDocument/didChange',
+        params: {
+          textDocument: { uri: styleUri, version: 2 },
+          contentChanges: [{ text: editingStyleSource }],
+        },
+      })
+      const styleComp = await request('textDocument/completion', {
+        textDocument: { uri: styleUri },
+        position: { line: 1, character: editingStyleSource.split('\n')[1].indexOf('./styles/') + './styles/'.length },
+      })
+      const compLabels = (styleComp?.items ?? styleComp ?? []).map((item: any) => item.label)
+      expect(compLabels).toContain('app.css')
     }
     finally {
       proc.kill()
