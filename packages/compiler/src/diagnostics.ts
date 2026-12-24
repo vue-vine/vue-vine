@@ -1,5 +1,5 @@
-import type { SourceLocation } from '@babel/types'
 import type { SourceLocation as VueSourceLocation } from '@vue/compiler-dom'
+import type { SourceLocation } from './ast'
 import type { VineCompFnCtx, VineDiagnostic, VineFileCtx } from './types'
 import { createColorful } from './utils/color-string'
 

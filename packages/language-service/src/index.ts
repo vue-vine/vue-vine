@@ -23,6 +23,7 @@ export {
   vlsInfoLog,
 } from './shared'
 export type {
+  VineCodeInformation,
   VueVineVirtualCode,
 } from './shared'
 
@@ -49,7 +50,15 @@ export function createVueVineLanguagePlugin(
   let vineActiveModuleId: string | undefined
 
   return {
-    getLanguageId() {
+    getLanguageId(uriOrFileName) {
+      const moduleId = (
+        URI.isUri(uriOrFileName)
+          ? uriOrFileName.fsPath
+          : uriOrFileName
+      )
+      if (moduleId.endsWith('.vine')) {
+        return 'vine'
+      }
       return undefined
     },
     createVirtualCode(uriOrFileName, langaugeId, snapshot) {
@@ -59,9 +68,9 @@ export function createVueVineLanguagePlugin(
           : uriOrFileName // Must be a posix path
       )
       if (
-        moduleId.endsWith('.vine.ts')
+        moduleId.endsWith('.vine')
         && !moduleId.includes('volar_virtual_code')
-        && langaugeId === 'typescript'
+        && (langaugeId === 'typescript' || langaugeId === 'vine')
       ) {
         if (vineActiveModuleId !== moduleId) {
           vineActiveModuleId = moduleId
@@ -85,7 +94,9 @@ export function createVueVineLanguagePlugin(
       }
     },
     typescript: {
-      extraFileExtensions: [],
+      extraFileExtensions: [
+        { extension: 'vine', isMixedContent: true, scriptKind: ts.ScriptKind.Deferred },
+      ],
       getServiceScript(root) {
         for (const code of forEachEmbeddedCode(root)) {
           if (code.id === 'root') {

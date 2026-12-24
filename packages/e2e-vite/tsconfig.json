@@ -18,17 +18,24 @@
     "strict": true,
     "strictNullChecks": true,
     "noImplicitAny": true,
-    "esModuleInterop": true,
     "forceConsistentCasingInFileNames": true,
     "skipLibCheck": true
   },
+  "contentMappers": [
+    {
+      "package": "@vue-vine/content-mapper",
+      "extensions": [".vine"]
+    }
+  ],
   "include": [
     "src/**/*.ts",
+    "src/**/*.vine",
     "tests/**/*.ts"
   ],
   "exclude": [
     "dist",
     "node_modules",
-    "**/*.virtual.ts"
+    "**/*.virtual.ts",
+    "src/fixtures/error-samples/compile-errors"
   ]
 }

@@ -1,29 +1,123 @@
 name: Release
 
-# Publishes to npm through Trusted Publishing (OIDC): no NPM_TOKEN is involved.
-# Every published package must list this workflow file (`release.yml`) as its
-# trusted publisher on npmjs.com, so keep the file name stable.
-
 on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+
   workflow_dispatch:
     inputs:
       channel:
-        description: Release channel
+        description: npm dist-tag channel (auto infers from package versions / git tag)
         type: choice
+        default: auto
         options:
+          - auto
           - beta
-        default: beta
+          - rc
+          - alpha
+          - next
+          - latest
+      dry_run:
+        description: Dry run only (validates and packs without publishing to npm)
+        type: boolean
+        default: true
+      skip_tests:
+        description: Skip unit tests / lint / typecheck (emergency re-runs only)
+        type: boolean
+        default: false
+      create_github_release:
+        description: Create a GitHub Release after publishing (manual dispatch)
+        type: boolean
+        default: false
 
 concurrency:
-  group: release
+  group: release-${{ github.ref }}
   cancel-in-progress: false
 
+# Least privilege at top-level; each job requests only what it needs.
+permissions: {}
+
 jobs:
-  publish:
+  detect:
+    name: Detect Release Plan
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      id-token: write
+    outputs:
+      action: ${{ steps.detect.outputs.action }}
+      dist_tag: ${{ steps.detect.outputs.dist_tag }}
+      is_prerelease: ${{ steps.detect.outputs.is_prerelease }}
+      has_changesets: ${{ steps.detect.outputs.has_changesets }}
+      has_unpublished: ${{ steps.detect.outputs.has_unpublished }}
+      eligible_count: ${{ steps.detect.outputs.eligible_count }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      - name: Inspect workspace & npm registry
+        id: detect
+        run: |
+          FLAGS="--detect"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            FLAGS="$FLAGS --tag=${{ inputs.channel }}"
+            if [ "${{ inputs.dry_run }}" = "true" ]; then
+              FLAGS="$FLAGS --dry-run"
+            fi
+          fi
+          node scripts/release-publish.js $FLAGS
+
+  changeset_pr:
+    name: Create / Update Version PR
+    needs: detect
+    if: needs.detect.outputs.action == 'changeset-pr'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6.1.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Create Release Pull Request
+        uses: changesets/action@v1
+        with:
+          version: pnpm run version
+          commit: 'chore: version packages'
+          title: 'chore: version packages'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  verify:
+    name: Build & Verify
+    needs: detect
+    if: >-
+      (needs.detect.outputs.action == 'publish' || needs.detect.outputs.action == 'dry-run')
+      && !(github.event_name == 'workflow_dispatch' && inputs.skip_tests == true)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -31,20 +125,149 @@ jobs:
       - name: Install pnpm
         uses: pnpm/action-setup@v6.1.0
 
-      - name: Set node
+      - name: Setup Node.js
         uses: actions/setup-node@v5
         with:
-          node-version: lts/*
+          node-version: 24
           cache: pnpm
 
-      - name: Install
-        run: pnpm i --frozen-lockfile
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
 
-      - name: Install Playwright browsers
-        run: pnpm exec playwright install
+      - name: Build packages
+        run: pnpm run build
 
-      - name: Verify and publish
-        run: pnpm run publish:${{ inputs.channel }}
+      - name: Unit tests
+        run: pnpm run test:unit
         env:
           CI: true
           NODE_OPTIONS: --max-old-space-size=4096 --expose-gc
+
+      - name: Typecheck
+        run: pnpm run typecheck
+
+      - name: Lint
+        run: pnpm run lint
+
+  dry_run:
+    name: Dry Run Publish
+    needs: [detect, verify]
+    if: >-
+      always()
+      && needs.detect.result == 'success'
+      && needs.detect.outputs.action == 'dry-run'
+      && (needs.verify.result == 'success' || needs.verify.result == 'skipped')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6.1.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Print toolchain versions
+        run: |
+          echo "node: $(node -v)"
+          echo "npm:  $(npm -v)"
+          echo "pnpm: $(pnpm -v)"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build packages
+        run: pnpm run build
+
+      - name: Dry-run publish to npm
+        run: node scripts/release-publish.js --dry-run --tag="${{ needs.detect.outputs.dist_tag }}"
+
+  publish:
+    name: Publish to npm (OIDC)
+    needs: [detect, verify]
+    if: >-
+      always()
+      && needs.detect.result == 'success'
+      && needs.detect.outputs.action == 'publish'
+      && (needs.verify.result == 'success' || needs.verify.result == 'skipped')
+    runs-on: ubuntu-latest
+    environment: npm-release
+    permissions:
+      contents: write
+      id-token: write # Required for npm Trusted Publishing (OIDC) & provenance
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6.1.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          # Node 24 ships with npm >= 11.5.1 required for OIDC Trusted Publishing.
+          # IMPORTANT: Do NOT set `registry-url` here — setup-node writes an
+          # `_authToken=${NODE_AUTH_TOKEN}` entry to ~/.npmrc which can interfere
+          # with npm OIDC Trusted Publishing.
+          node-version: 24
+          cache: pnpm
+
+      - name: Print toolchain versions
+        run: |
+          echo "node: $(node -v)"
+          echo "npm:  $(npm -v)"
+          echo "pnpm: $(pnpm -v)"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build packages
+        run: pnpm run build
+
+      - name: Publish packages via pnpm (OIDC Trusted Publishing)
+        run: node scripts/release-publish.js --tag="${{ needs.detect.outputs.dist_tag }}"
+
+      - name: Create Changesets git tags (main branch releases)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          pnpm changeset tag
+          git push --follow-tags
+
+      - name: Create GitHub Release (tag releases)
+        if: >-
+          startsWith(github.ref, 'refs/tags/v')
+          || (github.event_name == 'workflow_dispatch' && inputs.create_github_release == true)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            TAG="${{ github.ref_name }}"
+          else
+            VERSION=$(node -p "require('./packages/vue-vine/package.json').version")
+            TAG="v${VERSION}"
+          fi
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "GitHub Release $TAG already exists, skipping creation."
+            exit 0
+          fi
+
+          PRERELEASE_FLAG=""
+          if [ "${{ needs.detect.outputs.is_prerelease }}" = "true" ]; then
+            PRERELEASE_FLAG="--prerelease"
+          fi
+
+          gh release create "$TAG" \
+            --title "$TAG" \
+            --generate-notes \
+            $PRERELEASE_FLAG

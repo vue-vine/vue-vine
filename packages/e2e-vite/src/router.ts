@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { TestTsMorphComplexExternal } from './components/ts-morph-complex-external/test-ts-morph.vine'
 import { TestBoolCastPage } from './fixtures/boolean-cast.vine'
+import { ContentMapperDemo } from './fixtures/content-mapper-demo.vine'
 import { TestCustomElement } from './fixtures/custom-elements.vine'
 import { DebugVine } from './fixtures/debug.vine'
 import { TestExternalStyleImport } from './fixtures/external-style-import.vine'
@@ -43,6 +44,7 @@ const routes = [
   { path: '/vine-slots', component: TestVineSlots },
   { path: '/custom-elements', component: TestCustomElement },
   { path: '/vapor-interop', component: VaporTestContainer },
+  { path: '/content-mapper-demo', component: ContentMapperDemo },
 ]
 
 const router = createRouter({

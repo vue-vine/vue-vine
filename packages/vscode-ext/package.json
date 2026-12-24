@@ -18,10 +18,26 @@
     "vscode": "^1.84.0"
   },
   "activationEvents": [
-    "onLanguage:typescript"
+    "onLanguage:vine",
+    "workspaceContains:**/*.vine"
   ],
   "contributes": {
     "languages": [
+      {
+        "id": "vine",
+        "aliases": [
+          "Vue Vine",
+          "vine"
+        ],
+        "extensions": [
+          ".vine"
+        ],
+        "configuration": "./language/vine-configuration.json",
+        "icon": {
+          "light": "./assets/ext-icon.png",
+          "dark": "./assets/ext-icon.png"
+        }
+      },
       {
         "id": "vine-vue-template",
         "configuration": "./language/vine-vue-template-configuration.json"
@@ -29,11 +45,27 @@
     ],
     "grammars": [
       {
+        "language": "vine",
+        "scopeName": "source.vine",
+        "path": "./syntaxes/vine.tmLanguage.json",
+        "embeddedLanguages": {
+          "source.ts": "typescript",
+          "source.vine-vue-template": "vine-vue-template",
+          "source.css": "css",
+          "source.css.scss": "scss",
+          "source.css.less": "less",
+          "source.css.postcss": "postcss",
+          "source.sass": "sass",
+          "source.stylus": "stylus"
+        }
+      },
+      {
         "language": "vine-vue-template",
         "scopeName": "source.vine-vue-template",
         "path": "./syntaxes/vine-vue-template.json",
         "embeddedLanguages": {
-          "source.ts": "typescript"
+          "source.ts": "typescript",
+          "source.ts.embedded.html.vue": "typescript"
         }
       },
       {
@@ -56,7 +88,7 @@
         "embeddedLanguages": {
           "source.vine-vue-template": "vine-vue-template",
           "source.css": "css",
-          "source.css.scess": "scss",
+          "source.css.scss": "scss",
           "source.css.less": "less",
           "source.css.postcss": "postcss",
           "source.sass": "sass",
@@ -64,7 +96,7 @@
           "source.ts": "typescript"
         },
         "injectTo": [
-          "source.ts"
+          "source.vine"
         ]
       }
     ],
@@ -76,7 +108,7 @@
     ],
     "snippets": [
       {
-        "language": "typescript",
+        "language": "vine",
         "path": "./snippets/vine-snippets.code-snippets"
       }
     ],
@@ -96,20 +128,25 @@
     ]
   },
   "scripts": {
-    "lint": "eslint src --ext ts",
+    "gen:grammar": "tsx grammar/generate.ts",
+    "lint": "eslint src grammar --ext ts",
     "pack:ext": "vsce pack",
     "publish:ext": "vsce publish",
     "publish:osvx": "ovsx publish",
+    "test": "vitest",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
     "@changesets/changelog-github": "catalog:utils",
+    "@oxc-parser/binding-wasm32-wasip1": "catalog:vscode",
     "@types/vscode": "catalog:types",
     "@volar/vscode": "catalog:volar",
     "@vscode/vsce": "catalog:vscode",
     "@vue-vine/language-server": "workspace:*",
     "@vue-vine/language-service": "workspace:*",
+    "monogram": "catalog:vscode",
     "ovsx": "catalog:cli",
-    "reactive-vscode": "catalog:vscode"
+    "reactive-vscode": "catalog:vscode",
+    "shiki": "catalog:docs"
   }
 }

@@ -1,12 +1,39 @@
 import type { UserConfig } from 'tsdown'
+import { copyFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import { dirname, join } from 'node:path'
 import process from 'node:process'
 import { defineConfig } from 'tsdown'
 
 const require = createRequire(import.meta.url)
 const isDev = process.env.NODE_ENV === 'development'
+const oxcWasmBindingEntry = require.resolve('@oxc-parser/binding-wasm32-wasip1')
+const oxcWasmBinaryPath = join(dirname(oxcWasmBindingEntry), 'parser.wasm32-wasip1.wasm')
 
 const plugins: UserConfig['plugins'] = [
+  // Use the cross-platform WASI build of oxc-parser inside the bundled VS Code extension
+  // so a single universal VSIX works across macOS, Windows, and Linux without native .node binaries.
+  {
+    name: 'oxc-parser-wasm',
+    resolveId: {
+      filter: {
+        id: /^(?:oxc-parser|@oxc-parser\/binding-wasm32-wasip1)$/,
+      },
+      handler(id, importer) {
+        if (id === '@oxc-parser/binding-wasm32-wasip1') {
+          return { id: oxcWasmBindingEntry }
+        }
+        return {
+          id: require.resolve('oxc-parser/src-js/wasm', { paths: importer ? [importer] : undefined }),
+        }
+      },
+    },
+    writeBundle(options) {
+      if (options.dir) {
+        copyFileSync(oxcWasmBinaryPath, join(options.dir, 'parser.wasm32-wasip1.wasm'))
+      }
+    },
+  },
   {
     name: 'umd2esm',
     resolveId: {

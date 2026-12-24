@@ -25,8 +25,16 @@ import { parseQuery } from './parse-query'
 
 type TsMorphCache = ReturnType<Required<VineCompilerHooks>['getTsMorph']>
 
-const isTsFileRegex = /\.[cm]?tsx?$/
-const RE_VINE_TS = /\.vine\.ts$/
+const isTsFileRegex = /(?:\.[cm]?tsx?|\.vine)$/
+const RE_VINE = /\.vine$/
+const RE_LEGACY_VINE_TS = /\.vine\.ts$/
+const RE_VINE_ID = /\.vine(?:\.ts)?(?:\?|$)/
+const RE_VINE_STYLE_QUERY = /[?&]type=vine-style(?:-external)?(?:&|$)/
+const LEGACY_VINE_TS_ERROR = '[Vue Vine v2] ".vine.ts" is no longer supported in Vue Vine 2.0 (TypeScript 7.1 Content Mappers reject extensions ending in ".ts"). Please rename your files to ".vine" or stay on vue-vine@1.7.x.'
+
+function isVineFile(filePath: string): boolean {
+  return RE_VINE.test(filePath)
+}
 
 function createVinePlugin(options: VineCompilerOptions = {}): PluginOption {
   const compilerCtx = createCompilerCtx({
@@ -92,14 +100,11 @@ function createVinePlugin(options: VineCompilerOptions = {}): PluginOption {
         isDev,
       })
       if (hmrCode) {
-        vineFileCtx.fileMagicCode.appendRight(
-          vineFileCtx.fileMagicCode.length(),
-          hmrCode,
-        )
+        vineFileCtx.fileMagicCode.append(hmrCode)
       }
     }
 
-    // Since we skipped using vite:esbuild built-in plugin to transform .vine.ts files,
+    // Since we skipped using vite:esbuild built-in plugin to transform .vine files,
     // we need to transform them manually here.
     if (vite.rolldownVersion) {
       const transformResult = await vite.transformWithOxc(
@@ -167,95 +172,133 @@ function createVinePlugin(options: VineCompilerOptions = {}): PluginOption {
       const existing = config.oxc.exclude
       config.oxc.exclude = [
         ...(existing ? (Array.isArray(existing) ? existing : [existing]) : []),
-        RE_VINE_TS,
+        RE_VINE,
       ]
 
       return config
     },
-    async resolveId(id, importer) {
-      const { filePath, query } = parseQuery(id)
+    resolveId: {
+      filter: {
+        id: RE_VINE_STYLE_QUERY,
+      },
+      async handler(id, importer) {
+        const { filePath, query } = parseQuery(id)
 
-      // serve vine style requests as virtual modules
-      if (query.type === QUERY_TYPE_STYLE) {
-        return id
-      }
+        // serve vine style requests as virtual modules
+        if (query.type === QUERY_TYPE_STYLE) {
+          return id
+        }
 
-      // External style: resolve relative path to absolute path
-      if (query.type === QUERY_TYPE_STYLE_EXTERNAL && importer) {
-        const importerDir = path.dirname(importer)
-        const absolutePath = path.resolve(importerDir, filePath)
-        const queryStr = id.slice(id.indexOf('?'))
-        return `${absolutePath}${queryStr}`
-      }
+        // External style: resolve relative path to absolute path
+        if (query.type === QUERY_TYPE_STYLE_EXTERNAL && importer) {
+          const importerDir = path.dirname(importer)
+          const absolutePath = path.resolve(importerDir, filePath)
+          const queryStr = id.slice(id.indexOf('?'))
+          return `${absolutePath}${queryStr}`
+        }
+      },
     },
-    async load(id) {
-      const { filePath, query } = parseQuery(id)
-      if (query.type === QUERY_TYPE_STYLE && query.scopeId) {
-        const fullFileId = `${filePath}.vine.ts`
-        const styleSource = compilerCtx.fileCtxMap
-          .get(fullFileId)
-          ?.styleDefine
-          ?.[query.scopeId]
-          ?.[query.index]
-          ?.source ?? ''
-        const compiledStyle = await runCompileStyle(
-          styleSource,
-          query,
-          `${filePath}.vine.ts`,
-        )
-        return compiledStyle
-      }
-      else if (
-        query.type === QUERY_TYPE_STYLE_EXTERNAL
-        && query.scopeId
-        && query.vineFileId
-      ) {
-        const styleSource = await readFile(filePath, 'utf-8')
-        const compiledStyle = await runCompileStyle(
-          styleSource,
-          query,
-          query.vineFileId,
-        )
+    load: {
+      filter: {
+        id: RE_VINE_STYLE_QUERY,
+      },
+      async handler(id) {
+        const { filePath, query } = parseQuery(id)
+        if (query.type === QUERY_TYPE_STYLE && query.scopeId) {
+          const fullFileId = compilerCtx.fileCtxMap.has(`${filePath}.vine`)
+            ? `${filePath}.vine`
+            : compilerCtx.fileCtxMap.has(filePath)
+              ? filePath
+              : `${filePath}.vine`
+          const styleSource = compilerCtx.fileCtxMap
+            .get(fullFileId)
+            ?.styleDefine
+            ?.[query.scopeId]
+            ?.[query.index]
+            ?.source ?? ''
+          const compiledStyle = await runCompileStyle(
+            styleSource,
+            query,
+            fullFileId,
+          )
+          return compiledStyle
+        }
+        else if (
+          query.type === QUERY_TYPE_STYLE_EXTERNAL
+          && query.scopeId
+          && query.vineFileId
+        ) {
+          const styleSource = await readFile(filePath, 'utf-8')
+          const compiledStyle = await runCompileStyle(
+            styleSource,
+            query,
+            query.vineFileId,
+          )
 
-        return compiledStyle
-      }
+          return compiledStyle
+        }
+      },
     },
-    async transform(code, fileId, opt) {
-      const ssr = opt?.ssr === true
-      const { filePath, query } = parseQuery(fileId)
-      if (
-        !filePath.endsWith('.vine.ts')
-        || query.type === QUERY_TYPE_STYLE
-      ) {
-        return
-      }
+    transform: {
+      filter: {
+        id: {
+          include: RE_VINE_ID,
+          exclude: RE_VINE_STYLE_QUERY,
+        },
+      },
+      async handler(code, fileId, opt) {
+        const ssr = opt?.ssr === true
+        const { filePath, query } = parseQuery(fileId)
+        if (
+          query.type === QUERY_TYPE_STYLE
+          || query.type === QUERY_TYPE_STYLE_EXTERNAL
+        ) {
+          return
+        }
 
-      // eslint-disable-next-line ts/no-this-alias
-      transformPluginContext = this
+        if (RE_LEGACY_VINE_TS.test(filePath)) {
+          if (typeof this?.error === 'function') {
+            this.error(LEGACY_VINE_TS_ERROR)
+          }
+          throw new Error(LEGACY_VINE_TS_ERROR)
+        }
 
-      if (!tsMorphCache) {
-        const { tsConfigPath } = compilerHooks.getCompilerCtx().options.tsMorphOptions ?? {}
-        tsMorphCache = createTsMorph({
-          fileId,
-          tsConfigPath,
-        })
-      }
+        if (!isVineFile(filePath)) {
+          return
+        }
 
-      return runCompileScript(code, fileId, ssr)
+        // eslint-disable-next-line ts/no-this-alias
+        transformPluginContext = this
+
+        if (!tsMorphCache) {
+          const { tsConfigPath } = compilerHooks.getCompilerCtx().options.tsMorphOptions ?? {}
+          tsMorphCache = createTsMorph({
+            fileId,
+            tsConfigPath,
+          })
+        }
+
+        return runCompileScript(code, fileId, ssr)
+      },
     },
     async handleHotUpdate(ctx: HmrContext) {
       // - Before executing HMR, TypeScript project (by ts-morph) should be updated
       //   to make sure the latest type information is available
-      // - If the updating file is not a .vine.ts file, then don't need to use ts-morph
+      // - If the updating file is not a TypeScript or .vine file, then don't need to use ts-morph
       try {
         if (tsMorphCache && isTsFileRegex.test(ctx.file)) {
-          // Update the source file in the project to reflect the latest changes
+          // Update the source file in the project to reflect the latest changes.
+          // `.vine` files are mirrored in ts-morph under `${fileId}.ts`.
           const { project } = tsMorphCache
-          let sourceFile = project.getSourceFile(ctx.file)
+          const isRawVineFile = ctx.file.endsWith('.vine')
+          const virtualFileId = isRawVineFile ? `${ctx.file}.ts` : ctx.file
+          let sourceFile = project.getSourceFile(virtualFileId)
 
           if (!sourceFile) {
             // Handle new files: add them to the ts-morph project
-            sourceFile = project.addSourceFileAtPath(ctx.file)
+            sourceFile = isRawVineFile
+              ? project.createSourceFile(virtualFileId, await ctx.read(), { overwrite: true })
+              : project.addSourceFileAtPath(ctx.file)
 
             // Ensure the new file is also in Vite's module graph
             const moduleNode = ctx.server.moduleGraph.getModuleById(ctx.file)

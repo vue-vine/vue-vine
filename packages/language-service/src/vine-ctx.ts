@@ -42,9 +42,6 @@ export function analyzeVineForVirtualCode(fileId: string, source: string): {
     fileId,
     {
       compilerHooks,
-      babelParseOptions: {
-        tokens: true,
-      },
     },
   )
 

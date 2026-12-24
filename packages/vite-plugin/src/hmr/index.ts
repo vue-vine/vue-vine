@@ -16,6 +16,10 @@ import { ComponentDependencyAnalyzer } from './dependency-analyzer'
 
 const IMPORT_SEARCH_REGEX = /import\s+(?:\S.*?)??from\s+['"`]([^'"`]+)['"`]/g
 
+function isVineFile(fileId: string | null | undefined): boolean {
+  return Boolean(fileId && fileId.endsWith('.vine'))
+}
+
 export class VineHMRManager {
   private dependencyAnalyzer: ComponentDependencyAnalyzer
 
@@ -37,7 +41,7 @@ export class VineHMRManager {
       // Handle non-vine files or new vine files
       if (!originalFileCtx) {
         // Check if this is a new vine file
-        if (fileId.endsWith('.vine.ts')) {
+        if (isVineFile(fileId)) {
           // This is a new vine file - analyze it and add it to the compiler context
           const newFileCtx = this.reanalyzeVineFile(fileContent, fileId, compilerHooks)
           compilerCtx.fileCtxMap.set(fileId, newFileCtx)
@@ -80,13 +84,11 @@ export class VineHMRManager {
         // Check if any of the new imports are vine files
         for (const importPath of addedImports) {
           if (importPath.endsWith('.vine')) {
-            const fullPath = `${importPath}.ts`
-
-            // Try to analyze the new file if it exists
+            // Try to analyze the new .vine file if it exists
             try {
               const fs = await import('node:fs')
               const path = await import('node:path')
-              const resolvedPath = path.resolve(path.dirname(fileId), fullPath)
+              const resolvedPath = path.resolve(path.dirname(fileId), importPath)
 
               if (fs.existsSync(resolvedPath)) {
                 const newFileContent = fs.readFileSync(resolvedPath, 'utf-8')
@@ -217,9 +219,9 @@ export class VineHMRManager {
     modules: ModuleNode[],
     compilerCtx: VineCompilerCtx,
   ): Promise<ModuleNode[] | undefined> {
-    // Handle imports by .vine.ts files
+    // Handle imports by .vine files
     for (const mod of modules) {
-      const vineImporters = [...mod.importers].filter(im => im.id?.endsWith('.vine.ts'))
+      const vineImporters = [...mod.importers].filter(im => isVineFile(im.id))
       if (!vineImporters.length) {
         return
       }

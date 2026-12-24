@@ -1,0 +1,62 @@
+import { computed, ref } from 'vue'
+
+function CounterBadge(props: {
+  label: string
+  count: number
+}) {
+  vineStyle.scoped(css`
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #eef6ff;
+      color: #1d4ed8;
+      font-weight: 600;
+    }
+  `)
+
+  return vine`
+    <span class="badge">
+      <span>{{ label }}</span>
+      <strong>{{ count }}</strong>
+    </span>
+  `
+}
+
+export function ContentMapperDemo() {
+  const count = ref(1)
+  const doubled = computed(() => count.value * 2)
+
+  vineStyle.scoped(css`
+    .demo-card {
+      padding: 16px;
+      border: 1px solid #d1d5db;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-width: 420px;
+    }
+    .demo-btn {
+      padding: 6px 12px;
+      border-radius: 6px;
+      background: #10b981;
+      color: #fff;
+      border: none;
+      cursor: pointer;
+    }
+  `)
+
+  return vine`
+    <div class="demo-card">
+      <h3>Vue Vine (.vine) + TS 7.1 Content Mapper Demo</h3>
+      <div>
+        <CounterBadge label="Count" :count="count" />
+        <CounterBadge label="Doubled" :count="doubled" />
+      </div>
+      <button class="demo-btn" @click="count++">Increment ({{ count }})</button>
+    </div>
+  `
+}

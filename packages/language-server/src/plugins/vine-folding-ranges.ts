@@ -5,8 +5,9 @@ import { _breakableTraverse } from '@vue-vine/compiler'
 import { isVueVineVirtualCode } from '@vue-vine/language-service'
 import { URI } from 'vscode-uri'
 
-function transformBabelLocationToRange(
-  babelLoc: VineFnCompCtx['fnDeclNode']['loc'],
+function transformOffsetsToRange(
+  startOffset: number | null | undefined,
+  endOffset: number | null | undefined,
   document: TextDocument,
   mapper: Mapper,
 ) {
@@ -14,8 +15,8 @@ function transformBabelLocationToRange(
   let end = 0
 
   // `toGeneratedLocation` is a generator so we need to iterate it to get the first value
-  ;[start] = mapper.toGeneratedLocation(babelLoc?.start.index ?? 0).next().value ?? []
-  ;[end] = mapper.toGeneratedLocation(babelLoc?.end.index ?? 0).next().value ?? []
+  ;[start] = mapper.toGeneratedLocation(startOffset ?? 0).next().value ?? []
+  ;[end] = mapper.toGeneratedLocation(endOffset ?? 0).next().value ?? []
 
   return {
     start: document.positionAt(start ?? 0),
@@ -32,22 +33,19 @@ function addAllRangesForFnDecl(
   _breakableTraverse(
     fnDeclNode,
     (node) => {
-      if (!node.loc) {
+      if (node.start == null || node.end == null) {
         return
       }
+      const { start, end } = transformOffsetsToRange(node.start, node.end, document, mapper)
       // If this node's location is across multiple lines, add the range
-      if (node.loc.start.line !== node.loc.end.line) {
-        const { start, end } = transformBabelLocationToRange(node.loc, document, mapper)
-
-        if (start && end) {
-          foldingRanges.push({
-            startLine: start.line,
-            startCharacter: start.character,
-            endLine: end.line,
-            endCharacter: end.character,
-            kind: 'region',
-          })
-        }
+      if (start && end && start.line !== end.line) {
+        foldingRanges.push({
+          startLine: start.line,
+          startCharacter: start.character,
+          endLine: end.line,
+          endCharacter: end.character,
+          kind: 'region',
+        })
       }
     },
   )
@@ -64,7 +62,7 @@ export function createVineFoldingRangesPlugin(
     create(context) {
       return {
         provideFoldingRanges(document, token) {
-          if (document.languageId !== 'typescript' && document.languageId !== 'ts') {
+          if (document.languageId !== 'typescript' && document.languageId !== 'ts' && document.languageId !== 'vine') {
             return
           }
 
@@ -99,7 +97,7 @@ export function createVineFoldingRangesPlugin(
 
           function addVineCompFnFoldingRange(compFn: VineFnCompCtx) {
             const fnDeclNode = compFn.fnDeclNode
-            const { start, end } = transformBabelLocationToRange(fnDeclNode.loc, document, mapper)
+            const { start, end } = transformOffsetsToRange(fnDeclNode.start, fnDeclNode.end, document, mapper)
 
             if (start && end) {
               foldingRanges.push({

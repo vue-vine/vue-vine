@@ -80,7 +80,7 @@ const scopedPlugin: PluginCreator<ScopedPluginOptions> = (
           if (n.nodes.length) {
             // .foo ::v-deep(.bar) -> .foo[xxxxxxx] .bar
             // replace the current node with ::v-deep's inner selector
-            let last: selectorParser.Selector['nodes'][0] = n
+            let last: selectorParser.Node = n
             n.nodes[0].each((ss) => {
               selector.insertAfter(last, ss)
               last = ss
@@ -118,7 +118,7 @@ const scopedPlugin: PluginCreator<ScopedPluginOptions> = (
         // ::v-slotted(.foo) -> .foo[xxxxxxx-s]
         if (value === ':slotted' || value === '::v-slotted') {
           rewriteSelector(id, n.nodes[0], selectorRoot, true /* slotted */)
-          let last: selectorParser.Selector['nodes'][0] = n
+          let last: selectorParser.Node = n
           n.nodes[0].each((ss) => {
             selector.insertAfter(last, ss)
             last = ss

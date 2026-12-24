@@ -10,6 +10,9 @@ import {
 } from '@vue-vine/compiler'
 import { getOrCreateGlobalContext } from './context'
 
+const RE_LEGACY_VINE_TS = /\.vine\.ts$/
+const LEGACY_VINE_TS_ERROR = '[Vue Vine v2] ".vine.ts" is no longer supported in Vue Vine 2.0 (TypeScript 7.1 Content Mappers reject extensions ending in ".ts"). Please rename your files to ".vine" or stay on vue-vine@1.7.x.'
+
 export interface VineRspackLoaderOptions {
   compilerOptions?: VineCompilerOptions
 }
@@ -30,6 +33,10 @@ export default function vineRspackLoader(
 
   // Normalize path for cross-platform consistency (Windows uses backslashes)
   const normalizedPath = resourcePath.replace(/\\/g, '/')
+
+  if (RE_LEGACY_VINE_TS.test(normalizedPath)) {
+    return callback(new Error(LEGACY_VINE_TS_ERROR))
+  }
 
   // Detect development mode from loader context
   const isDevelopment = this.mode === 'development'
@@ -90,10 +97,7 @@ export default function vineRspackLoader(
         isDev: isDevelopment,
       })
       if (hmrCode) {
-        vineFileCtx.fileMagicCode.appendRight(
-          vineFileCtx.fileMagicCode.length(),
-          hmrCode,
-        )
+        vineFileCtx.fileMagicCode.append(hmrCode)
       }
     }
   }

@@ -1,0 +1,12 @@
+/* eslint-disable eslint-comments/no-unlimited-disable */
+/* eslint-disable */
+// @ts-nocheck
+
+export default function AutoBadge() {
+  const label = vineProp<string>()
+  const prefix = ref('Badge')
+
+  return vine`
+    <span class="vine-auto-badge">{{ prefix }}: {{ label }}</span>
+  `
+}

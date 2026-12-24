@@ -26,8 +26,17 @@
     "forceConsistentCasingInFileNames": true,
     "skipLibCheck": true
   },
+  "contentMappers": [
+    {
+      "package": "@vue-vine/content-mapper",
+      "extensions": [
+        ".vine"
+      ]
+    }
+  ],
   "include": [
-    "src/**/*"
+    "src/**/*.ts",
+    "src/**/*.vine"
   ],
   "exclude": [
     "dist",

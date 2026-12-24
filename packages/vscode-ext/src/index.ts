@@ -25,6 +25,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<LabsIn
     vscodeVersion: vscode.version,
     extensionVersion: context.extension.packageJSON.version,
     machineId: vscode.env.machineId,
+    isTrackDisabled: true,
   }
 
   const serverModule = vscode.Uri.joinPath(context.extensionUri, 'dist', 'server.js')
@@ -54,7 +55,9 @@ export async function activate(context: vscode.ExtensionContext): Promise<LabsIn
     },
   }
   const clientOptions: lsp.LanguageClientOptions = {
-    documentSelector: [{ language: 'typescript' }],
+    documentSelector: [
+      { language: 'vine' },
+    ],
     initializationOptions,
   }
   const outputChannelName = 'Vue Vine Extension'
@@ -87,8 +90,12 @@ export async function activate(context: vscode.ExtensionContext): Promise<LabsIn
   await client.start()
   outputChannel.appendLine(`${getLogTimeLabel()} - Vine language server started`)
 
+  // Register `.vine` with TypeScript 7 Native Preview / built-in TS extension
+  // so TS LSP activates and routes hover/completions/definitions/diagnostics to `.vine` files.
+  await registerTsContentMappers(context, outputChannel)
+
   // support for auto close tag
-  activateAutoInsertion(['typescript'], client)
+  activateAutoInsertion(['vine'], client)
 
   const labsInfo = createLabsInfo()
   labsInfo.addLanguageClient(client)
@@ -104,3 +111,40 @@ export async function activate(context: vscode.ExtensionContext): Promise<LabsIn
 
 // This method is called when your extension is deactivated
 export const deactivate = (): Thenable<any> | undefined => client?.stop()
+
+async function registerTsContentMappers(
+  context: vscode.ExtensionContext,
+  outputChannel: vscode.OutputChannel,
+): Promise<void> {
+  const candidateExtIds = [
+    'TypeScriptTeam.native-preview',
+    'vscode.typescript-language-features',
+  ]
+  for (const extId of candidateExtIds) {
+    const ext = vscode.extensions.getExtension(extId)
+    if (!ext) {
+      continue
+    }
+    try {
+      const api = await ext.activate()
+      const target = typeof api?.registerContentMappers === 'function'
+        ? api
+        : typeof api?.getAPI?.(0)?.registerContentMappers === 'function'
+          ? api.getAPI(0)
+          : undefined
+      if (target) {
+        const disposable = target.registerContentMappers(
+          context.extension.id,
+          [{ extensions: ['.vine'] }],
+        )
+        if (disposable) {
+          context.subscriptions.push(disposable)
+        }
+        outputChannel.appendLine(`${getLogTimeLabel()} - Registered .vine content mapper with ${extId}`)
+      }
+    }
+    catch (err) {
+      outputChannel.appendLine(`${getLogTimeLabel()} - Failed to register content mapper with ${extId}: ${String(err)}`)
+    }
+  }
+}

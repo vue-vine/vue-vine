@@ -1,0 +1,123 @@
+name: Release VS Code Extension
+
+on:
+  push:
+    tags:
+      - 'vscode-ext-v*'
+
+  workflow_dispatch:
+    inputs:
+      pre_release:
+        description: Publish as a VS Code Marketplace / Open VSX pre-release
+        type: boolean
+        default: false
+      dry_run:
+        description: Pack .vsix artifact only without publishing
+        type: boolean
+        default: true
+      target:
+        description: Marketplace publish target
+        type: choice
+        default: both
+        options:
+          - both
+          - vsce
+          - ovsx
+
+concurrency:
+  group: release-vscode-ext-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  pack:
+    name: Build & Pack VSIX
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      pre_release: ${{ steps.mode.outputs.pre_release }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6.1.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build workspace & extension
+        run: pnpm run build
+
+      - name: Resolve pre-release mode
+        id: mode
+        run: |
+          PRE_RELEASE="false"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            PRE_RELEASE="${{ inputs.pre_release }}"
+          elif [[ "${{ github.ref_name }}" == *-* ]]; then
+            PRE_RELEASE="true"
+          fi
+          echo "pre_release=$PRE_RELEASE" >> "$GITHUB_OUTPUT"
+
+      - name: Pack VSIX
+        run: |
+          ARGS="pack"
+          if [ "${{ steps.mode.outputs.pre_release }}" = "true" ]; then
+            ARGS="$ARGS --pre-release"
+          fi
+          pnpm tsx scripts/vscode-ext-pack.js $ARGS
+
+      - name: Upload VSIX artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: vue-vine-extension-vsix
+          path: packages/vscode-ext/*.vsix
+          retention-days: 14
+
+  publish:
+    name: Publish VS Code Extension
+    needs: pack
+    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run == true) }}
+    runs-on: ubuntu-latest
+    environment: vscode-ext-release
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6.1.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build workspace & extension
+        run: pnpm run build
+
+      - name: Publish to VS Code Marketplace & Open VSX
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+        run: |
+          TARGET="${{ inputs.target || 'both' }}"
+          ARGS="publish --target=$TARGET"
+          if [ "${{ needs.pack.outputs.pre_release }}" = "true" ]; then
+            ARGS="$ARGS --pre-release"
+          fi
+          pnpm tsx scripts/vscode-ext-pack.js $ARGS

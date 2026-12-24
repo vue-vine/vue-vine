@@ -51,7 +51,7 @@ bar: number
 >Chaos</p>
 \`
 }\n`.trim(),
-      filename: 'test.vine.ts',
+      filename: 'test.vine',
       output(result) {
         // This test demonstrates a known compatibility issue
         // between Vue Vine ESLint parser and @stylistic's 'style/indent'.
@@ -83,7 +83,7 @@ export function TestComp() {
     </div>
   \`
 }\n`.trimStart(),
-      filename: 'test.vine.ts',
+      filename: 'test.vine',
       output(result) {
         expect(prettierSnapshot(result)).toBe(`
  ┌───┬────────────────────────────────
@@ -115,7 +115,7 @@ function SampleTwo() {
     </div>
   \`
 }\n`.trimStart(),
-      filename: 'test.vine.ts',
+      filename: 'test.vine',
       output(result) {
         expect(prettierSnapshot(result)).toBe(`
  ┌────┬────────────────────────────────

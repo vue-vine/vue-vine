@@ -8,11 +8,9 @@ import { defineConfig } from 'tsdown'
 
 const repoRoot = import.meta.dirname
 const require = createRequire(join(repoRoot, 'package.json'))
-const nativeTypeScriptRoot = dirname(require.resolve('@typescript/native/package.json'))
-const { default: getNativeTypeScriptExecutablePath } = await import(
-  pathToFileURL(join(nativeTypeScriptRoot, 'lib/getExePath.js')).href,
-)
-const nativeTypeScriptExecutablePath = getNativeTypeScriptExecutablePath()
+const nativeTypeScriptModuleUrl = pathToFileURL(
+  require.resolve('@typescript/native/package.json'),
+).href
 
 /**
  * Resolve installed `@vue/language-core` from a workspace package that depends on it,
@@ -80,7 +78,7 @@ const buildConfig: UserConfig = defineConfig({
   dts: {
     generator: 'tsgo',
     tsgo: {
-      path: nativeTypeScriptExecutablePath,
+      moduleUrl: nativeTypeScriptModuleUrl,
     },
   },
   tsconfig: join(import.meta.dirname, 'tsconfig.json'),

@@ -1,7 +1,7 @@
 {
   "name": "@vue-vine/nuxt",
   "type": "module",
-  "version": "1.8.0-beta.0",
+  "version": "2.0.0-beta.1",
   "description": "Nuxt module for Vue Vine",
   "author": "ShenQingchuan",
   "license": "MIT",
@@ -37,7 +37,6 @@
     "prepublish": "pnpm run lint && pnpm run test --run && pnpm run prepack",
     "lint": "eslint .",
     "test": "vitest",
-    "test:types": "vue-tsc --noEmit && cd playground && vue-tsc --noEmit",
     "typecheck": "pnpm run setup && tsc --noEmit"
   },
   "dependencies": {

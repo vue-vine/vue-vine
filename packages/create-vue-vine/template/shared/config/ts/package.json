@@ -1,9 +1,10 @@
 {
   "scripts": {
-    "type-check": "vue-vine-tsc --noEmit"
+    "type-check": "tsc --noEmit --runExternalCode"
   },
   "devDependencies": {
-    "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "vue-vine-tsc": "^1.8.0-beta.0"
+    "@vue-vine/content-mapper": "^2.0.0-beta.1",
+    "typescript": "^7.1.2",
+    "vue-vine-tsc": "^2.0.0-beta.1"
   }
 }

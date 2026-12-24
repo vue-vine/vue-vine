@@ -1,0 +1,13 @@
+/* eslint-disable eslint-comments/no-unlimited-disable */
+/* eslint-disable */
+// @ts-nocheck
+
+export default function UserPage() {
+  const route = useRoute()
+
+  return vine`
+    <section class="vine-user-page">
+      <p class="user-id">User: {{ route.params.id }}</p>
+    </section>
+  `
+}

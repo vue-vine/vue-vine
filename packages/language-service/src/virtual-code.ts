@@ -1,14 +1,14 @@
-import type { BlockStatement } from '@babel/types'
 import type { VineFileCtx } from '@vue-vine/compiler'
 import type { Mapping, VueCompilerOptions } from '@vue/language-core'
 import type { Segment } from 'muggle-string'
 import type ts from 'typescript'
 import type { CodeSegment, VineCodeInformation, VineCompFn, VueVineVirtualCode } from './shared'
-import { isBlockStatement } from '@babel/types'
 import { VineBindingTypes } from '@vue-vine/compiler'
 import { generateTemplate } from '@vue/language-core'
 import { toString } from 'muggle-string'
-import { CodeGenerator, createSourceVirtualCode, createStyleEmbeddedCodes, createTemplateHTMLEmbeddedCodes, needsQuotes } from './codegen'
+import { getFirstStatementStartOffset, getTemplateElementContentRange, isBlockStatementNode } from './ast-utils'
+import { CodeGenerator, needsQuotes } from './codegen'
+import { createSourceVirtualCode, createStyleEmbeddedCodes, createTemplateHTMLEmbeddedCodes } from './embedded-codes'
 import { generateVLSContext } from './injectTypes'
 import { analyzeVineForVirtualCode } from './vine-ctx'
 
@@ -26,11 +26,14 @@ function buildMappings(chunks: Segment<VineCodeInformation>[]) {
       length += segment.length
     }
     else {
+      const data = segment[3]!
+      const originalLength = data.__originalLength
       mappings.push({
         sourceOffsets: [segment[2]],
         generatedOffsets: [length],
-        lengths: [segment[0].length],
-        data: segment[3]!,
+        lengths: [originalLength ?? segment[0].length],
+        ...(originalLength !== undefined ? { generatedLengths: [segment[0].length] } : {}),
+        data,
       })
       length += segment[0].length
     }
@@ -110,6 +113,7 @@ function generateTemplateVirtualCode(
   const segments: CodeSegment[] = []
 
   for (const quasi of vineCompFn.templateStringNode!.quasi.quasis) {
+    const [quasiStart, quasiEnd] = getTemplateElementContentRange(quasi)
     segments.push('\n// --- Start: Template virtual code\n')
 
     // Insert all component bindings to __VLS_ctx
@@ -120,14 +124,33 @@ function generateTemplateVirtualCode(
     // Insert `__VLS_StyleScopedClasses`
     segments.push(...collectSegments(codegen.styleScopedClasses()))
 
-    // Collect all setup consts and refs
+    // Collect all setup consts and genuine Ref bindings.
+    // Destructured props and vineModel modifiers are marked `SETUP_REF` for runtime template
+    // compilation, but in TypeScript source they are plain values (not `Ref<T>`), so exclude
+    // them from `setupRefs` to prevent `@vue/language-core` from emitting invalid `.value` access.
+    const nonRefSetupBindings = new Set<string>()
+    for (const [propName, meta] of Object.entries(vineCompFn.propsDestructuredNames)) {
+      nonRefSetupBindings.add(propName)
+      if (meta.alias) {
+        nonRefSetupBindings.add(meta.alias)
+      }
+    }
+    for (const modelMeta of Object.values(vineCompFn.vineModels)) {
+      if (modelMeta.modifiersVarName) {
+        nonRefSetupBindings.add(modelMeta.modifiersVarName)
+      }
+      if (modelMeta.modelModifiersName) {
+        nonRefSetupBindings.add(modelMeta.modelModifiersName)
+      }
+    }
+
     const setupConsts = new Set<string>()
     const setupRefs = new Set<string>()
     for (const [name, bindingType] of Object.entries(vineCompFn.bindings)) {
       if (bindingType === VineBindingTypes.SETUP_CONST) {
         setupConsts.add(name)
       }
-      else if (bindingType === VineBindingTypes.SETUP_REF) {
+      else if (bindingType === VineBindingTypes.SETUP_REF && !nonRefSetupBindings.has(name)) {
         setupRefs.add(name)
       }
     }
@@ -163,14 +186,20 @@ function generateTemplateVirtualCode(
         name: 'template',
         start: vineCompFn.templateStringNode!.start!,
         end: vineCompFn.templateStringNode!.end!,
-        startTagEnd: quasi.start!,
-        endTagStart: quasi.end!,
+        startTagEnd: quasiStart,
+        endTagStart: quasiEnd,
         lang: 'html',
         content: vineCompFn.templateSource,
         attrs: {},
       },
+      scriptLang: 'ts',
+      importedComponents: setupConsts,
       setupConsts,
       setupRefs,
+      setupBindings: new Set(),
+      localDirectives: new Set(),
+      directivesOptionKeys: undefined,
+      dotValueBindings: new Set(),
       inheritAttrs: false,
 
       // Slots type virtual code helper
@@ -186,7 +215,7 @@ function generateTemplateVirtualCode(
         segments.push([
           segment[0],
           undefined,
-          segment[2] + quasi.start!,
+          segment[2] + quasiStart,
           segment[3],
         ])
       }
@@ -212,20 +241,10 @@ function generateComponentVirtualCode(
   // Write out the component function's formal parameters
   segments.push(...collectSegments(codegen.componentPropsAndContext(vineCompFn)))
 
-  const isVineCompHasFnBlock = isBlockStatement(vineCompFn.fnItselfNode?.body)
-  if (isVineCompHasFnBlock) {
-    // Generate until the first function body statement
-    const firstStmt = (vineCompFn.fnItselfNode?.body as BlockStatement).body[0]
-    let blockStartPos = firstStmt.start!
-
-    // If the first statement has JSDoc,
-    // the start position should be the start of the JSDoc
-    if (firstStmt.leadingComments?.length) {
-      const jsDocStartPos = firstStmt.leadingComments[0].start!
-      if (jsDocStartPos < blockStartPos) {
-        blockStartPos = jsDocStartPos
-      }
-    }
+  const fnBody = vineCompFn.fnItselfNode?.body
+  if (isBlockStatementNode(fnBody)) {
+    // Generate until the first function body statement (or its leading JSDoc)
+    const blockStartPos = getFirstStatementStartOffset(fnBody, codegen.snapshotContent)
 
     segments.push(...collectSegments(codegen.scriptUntil(blockStartPos)))
     segments.push(...collectSegments(codegen.prefixVirtualCode(vineCompFn)))

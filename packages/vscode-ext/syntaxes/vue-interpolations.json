@@ -1,11 +1,10 @@
 {
   "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
-  "fileTypes": [],
-  "injectionSelector": "L:text.pug -comment -string.comment, L:text.html.derivative -comment.block, L:text.html.markdown -comment.block",
+  "scopeName": "source.vine-vue-template.interpolations",
+  "injectionSelector": "L:text.pug -comment -string.comment -source.ts.embedded.html.vue -meta.v-pre.vine-vue-template, L:text.html.derivative -comment.block -source.ts.embedded.html.vue -meta.v-pre.vine-vue-template, L:text.html.markdown -comment.block -source.ts.embedded.html.vue -meta.v-pre.vine-vue-template",
   "patterns": [
     {
       "include": "source.vine-vue-template#vue-interpolations"
     }
-  ],
-  "scopeName": "source.vine-vue-template.interpolations"
+  ]
 }

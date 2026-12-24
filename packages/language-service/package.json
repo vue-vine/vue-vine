@@ -1,7 +1,7 @@
 {
   "name": "@vue-vine/language-service",
   "type": "module",
-  "version": "1.8.0-beta.0",
+  "version": "2.0.0-beta.1",
   "author": "ShenQingchuan",
   "license": "MIT",
   "homepage": "https://github.com/vue-vine/vue-vine#readme",
@@ -61,7 +61,6 @@
     "muggle-string": "catalog:utils"
   },
   "devDependencies": {
-    "@babel/types": "catalog:compiler",
     "@types/node": "catalog:types",
     "@types/ws": "catalog:types",
     "vscode-uri": "catalog:vscode"

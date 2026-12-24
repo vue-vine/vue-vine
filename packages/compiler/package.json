@@ -1,7 +1,7 @@
 {
   "name": "@vue-vine/compiler",
   "type": "module",
-  "version": "1.8.0-beta.0",
+  "version": "2.0.0-beta.1",
   "description": "Compiler for Vue Vine",
   "author": "ShenQingchuan",
   "license": "MIT",
@@ -31,12 +31,9 @@
   ],
   "scripts": {
     "test": "vitest",
-    "test:verbose": "VINE_DEV_VITEST=true vitest",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@babel/parser": "catalog:compiler",
-    "@babel/types": "catalog:compiler",
     "@vue/compiler-core": "catalog:vue-libs",
     "@vue/compiler-dom": "catalog:vue-libs",
     "@vue/compiler-ssr": "catalog:vue-libs",
@@ -48,6 +45,7 @@
     "lru-cache": "catalog:utils",
     "magic-string": "catalog:compiler",
     "merge-source-map": "catalog:compiler",
+    "oxc-parser": "catalog:compiler",
     "postcss": "catalog:compiler",
     "postcss-selector-parser": "catalog:compiler",
     "ts-morph": "catalog:compiler"

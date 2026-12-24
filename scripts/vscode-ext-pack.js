@@ -15,10 +15,16 @@ const vscodeExtPackageJSONPath = resolve(
   '../packages/vscode-ext/package.json',
 )
 
-async function runSpawnSync(cmd, args) {
-  await spawnSync(cmd, args, {
+function runSpawnSync(cmd, args) {
+  const result = spawnSync(cmd, args, {
     stdio: 'inherit',
   })
+  if (result.error) {
+    throw result.error
+  }
+  if (result.status !== 0) {
+    throw new Error(`Command failed (${result.status}): ${cmd} ${args.join(' ')}`)
+  }
 }
 
 const { replace, revert } = useCatalogSemverSwitcher(
@@ -26,7 +32,7 @@ const { replace, revert } = useCatalogSemverSwitcher(
   vscodeExtPackageJSONPath,
 )
 
-async function publish() {
+async function publish({ preRelease = false, target = 'both' } = {}) {
   console.log(
     colorful(
       '[Vue Vine VSCode Ext Publish] VSCode extension package.json catalogs has been replaced with semver.',
@@ -34,23 +40,19 @@ async function publish() {
     ),
   )
 
-  try {
-    await runSpawnSync('pnpm', ['--filter', 'vue-vine-extension', 'run', 'publish:ext'])
-    await runSpawnSync('pnpm', ['--filter', 'vue-vine-extension', 'run', 'publish:osvx'])
+  const extraArgs = preRelease ? ['--', '--pre-release'] : []
+
+  if (target === 'both' || target === 'vsce') {
+    runSpawnSync('pnpm', ['--filter', 'vue-vine-extension', 'run', 'publish:ext', ...extraArgs])
   }
-  catch (err) {
-    console.log(
-      colorful(
-        '[Vue Vine VSCode Ext Publish] Extension publish failed.',
-        ['red', 'bold'],
-      ),
-    )
-    console.error(err)
+  if (target === 'both' || target === 'ovsx') {
+    runSpawnSync('pnpm', ['--filter', 'vue-vine-extension', 'run', 'publish:osvx', ...extraArgs])
   }
 }
 
-async function pack() {
-  await runSpawnSync('pnpm', ['--filter', 'vue-vine-extension', 'run', 'pack:ext'])
+async function pack({ preRelease = false } = {}) {
+  const extraArgs = preRelease ? ['--', '--pre-release'] : []
+  runSpawnSync('pnpm', ['--filter', 'vue-vine-extension', 'run', 'pack:ext', ...extraArgs])
   console.log(
     colorful(
       '[Vue Vine VSCode Ext Pack] Extension pack has been created.',
@@ -87,26 +89,42 @@ async function run() {
     }
   }
 
+  const args = process.argv.slice(2)
+  const preRelease = args.includes('--pre-release')
+  const targetArg = args.find(arg => arg.startsWith('--target='))
+  const target = targetArg ? targetArg.slice('--target='.length) : 'both'
+
   replace(replaceOptions)
 
-  const args = process.argv.slice(2)
-  if (args.includes('publish')) {
-    await publish()
+  try {
+    if (args.includes('publish')) {
+      await publish({ preRelease, target })
+    }
+    else if (args.includes('pack')) {
+      await pack({ preRelease })
+    }
   }
-  else if (args.includes('pack')) {
-    await pack()
+  finally {
+    revert()
+    console.log(
+      colorful(
+        '[Vue Vine VSCode Ext Publish] VSCode extension package.json catalogs has been reverted.',
+        ['green', 'bold'],
+      ),
+    )
   }
-
-  revert()
-  console.log(
-    colorful(
-      '[Vue Vine VSCode Ext Publish] VSCode extension package.json catalogs has been reverted.',
-      ['green', 'bold'],
-    ),
-  )
 }
 
 // Must remove sourcemap before pack
 removeTypeScriptPluginSourcemap()
 
-run()
+run().catch((err) => {
+  console.error(
+    colorful(
+      '[Vue Vine VSCode Ext Publish] Operation failed.',
+      ['red', 'bold'],
+    ),
+  )
+  console.error(err)
+  process.exit(1)
+})

@@ -1,23 +1,27 @@
-import type { ArrowFunctionExpression, FunctionDeclaration, FunctionExpression } from '@babel/types'
 import type { VirtualCode } from '@volar/language-core'
 import type { VineDiagnostic, VineFileCtx } from '@vue-vine/compiler'
-import type { VueCodeInformation } from '@vue/language-core'
+import type { CodeInformation, VueCodeInformation } from '@vue/language-core'
 import type { Segment } from 'muggle-string'
 import type { analyzeVineForVirtualCode } from './vine-ctx'
 
-export type VineCodeInformation = VueCodeInformation
+export const FULL_FEATURES: CodeInformation = {
+  completion: true,
+  format: true,
+  navigation: true,
+  semantic: true,
+  structure: true,
+  verification: true,
+}
+
+export interface VineCodeInformation extends VueCodeInformation {
+  __linkedToken?: symbol
+  /** Optional original source span length when generated text length differs (e.g. `onFoo` -> `foo`). */
+  __originalLength?: number
+}
 export type Code = Segment<VineCodeInformation>
 export type CodeSegment = Segment<VineCodeInformation>
 export type VineCompFn = ReturnType<typeof analyzeVineForVirtualCode>['vineFileCtx']['vineCompFns'][number]
-export type BabelFunctionNodeTypes = FunctionDeclaration | FunctionExpression | ArrowFunctionExpression
 
-export interface BabelToken {
-  start: number
-  end: number
-  type: {
-    label: string
-  }
-}
 export interface SpawnLogger {
   log: (msg: string) => void
   reset: () => void
