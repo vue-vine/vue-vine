@@ -3,7 +3,9 @@ layout: home
 
 hero:
   name: "Vue Vine v2"
-  text: "Another style to write Vue."
+  text: |-
+    Another style
+    to write Vue.
   tagline: "Built for Vue 3.6 Vapor, .vine files, TypeScript 7.1 Content Mapper, and oxc-parser."
   image:
     src: /vine-logo.png
