@@ -216,7 +216,7 @@ pnpm i -g create-vue-vine
 
 在市场中搜索 "Vue Vine" 并安装。
 
-<img width="320" alt="image" src="/vscode-ext-download.png">
+<img width="320" alt="image" :src="'/vscode-ext-download.png'">
 
 ## 使用 macro 类型 {#use-macro-types}
 

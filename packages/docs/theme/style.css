@@ -1,0 +1,50 @@
+:root {
+  --vine-bold-text-color: #3eaf7c;
+}
+
+body, html {
+  font-family:
+    Rubik,
+    -apple-system,
+    BlinkMacSystemFont,
+    avenir next, avenir,
+    segoe ui,
+    helvetica neue,
+    helvetica,
+    Cantarell,
+    Ubuntu,
+    roboto,
+    noto,
+    arial,
+    sans-serif;
+  word-spacing: 0.1rem;
+  font-variant-ligatures: none;
+}
+
+strong {
+  color: var(--vine-bold-text-color);
+}
+
+.hlmark {
+  font-size: 1.25rem;
+  font-weight: bold;
+  margin: 0 0.25rem;
+}
+
+img[alt="npm"] {
+  display: inline-block;
+  margin: 0 0.5rem;
+  transform: translateY(0.2rem);
+}
+
+code[version-tip],
+h1 > code[version],
+h2 > code[version],
+h3 > code[version],
+h4 > code[version],
+h5 > code[version],
+h6 > code[version] {
+  background-color: #027803 !important;
+  color: #fff !important;
+  font-weight: bold;
+}

@@ -22,6 +22,7 @@
   ],
   "exclude": [
     "**/dist",
+    "packages/docs",
     "packages/nuxt-module",
     "packages/e2e-vite",
     "packages/e2e-rsstack",

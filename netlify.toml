@@ -1,5 +1,5 @@
 [build]
-publish = "packages/docs/src/.vitepress/dist"
+publish = "packages/docs/dist"
 command = "pnpm run docs:build"
 
 [build.environment]

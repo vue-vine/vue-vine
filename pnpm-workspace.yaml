@@ -59,10 +59,10 @@ catalogs:
     ts-content-mapper: ^0.1.1
     ts-morph: ^28.0.0
   docs:
+    '@kawapress/plugin-shiki': ^0.8.7
+    kawapress: ^0.10.10
     oxc-minify: ^0.164.0
     shiki: ^4.4.3
-    vitepress: ^2.0.0-alpha.21
-    vitepress-plugin-group-icons: ^1.7.6
   icons:
     '@iconify-json/carbon': ^1.2.27
     '@iconify-json/logos': ^1.2.14
@@ -167,6 +167,7 @@ catalogs:
     '@vue/compiler-vapor': *vue
     '@vue/language-core': &vue-lang-tools 3.4.4
     '@vue/language-service': *vue-lang-tools
+    '@vue/server-renderer': *vue
     '@vue/shared': *vue
     '@vue/test-utils': ^2.6.0
     '@vueuse/core': ^15.1.0
