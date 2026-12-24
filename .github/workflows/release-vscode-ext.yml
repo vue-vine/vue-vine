@@ -86,7 +86,7 @@ jobs:
   publish:
     name: Publish VS Code Extension
     needs: pack
-    if: !(github.event_name == 'workflow_dispatch' && inputs.dry_run == true)
+    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run == true) }}
     runs-on: ubuntu-latest
     environment: vscode-ext-release
     permissions:
