@@ -1,0 +1,55 @@
+:root {
+  --kawa-c-bg: light-dark(#ffffff, #1c1d26);
+  --kawa-c-bg-soft: light-dark(#f6f6f7, #212128);
+  --kawa-c-bg-elv: light-dark(#ffffff, #272836);
+  --kawa-c-border: light-dark(#d4d4d8, #313242);
+  --kawa-c-divider: light-dark(#e2e2e3, #2b2c3b);
+  --kawa-c-text-1: light-dark(#1c1c1f, #f3e8c3);
+  --kawa-c-text-2: light-dark(#4a4a52, #c8bfa4);
+  --kawa-c-text-3: light-dark(#6e6e78, #8e8876);
+  --kawa-c-brand: light-dark(#2e7d32, #6bc977);
+  --kawa-c-warning: light-dark(#8a5a00, #d79921);
+  --kawa-c-info: light-dark(#0b6bcb, #458588);
+  --vine-bold-text-color: var(--kawa-c-brand);
+  --kawa-font-sans:
+    'Figtree',
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+}
+
+body, html {
+  font-family: var(--kawa-font-sans);
+  word-spacing: 0.1rem;
+  font-variant-ligatures: none;
+}
+
+strong {
+  color: var(--vine-bold-text-color);
+}
+
+.hlmark {
+  font-size: 1.25rem;
+  font-weight: bold;
+  margin: 0 0.25rem;
+}
+
+img[alt="npm"] {
+  display: inline-block;
+  margin: 0 0.5rem;
+  transform: translateY(0.2rem);
+}
+
+code[version-tip],
+h1 > code[version],
+h2 > code[version],
+h3 > code[version],
+h4 > code[version],
+h5 > code[version],
+h6 > code[version] {
+  background-color: #027803 !important;
+  color: #fff !important;
+  font-weight: bold;
+}

@@ -7,17 +7,19 @@
   "author": "ShenQingchuan",
   "license": "MIT",
   "scripts": {
-    "dev": "vitepress dev src",
-    "build": "vitepress build src",
-    "preview": "vitepress preview src"
+    "dev": "kawapress dev",
+    "build": "kawapress build",
+    "preview": "kawapress preview"
   },
   "devDependencies": {
     "@iconify-json/logos": "catalog:icons",
     "@iconify-json/twemoji": "catalog:icons",
+    "@kawapress/plugin-shiki": "catalog:docs",
+    "@vue/server-renderer": "catalog:vue-libs",
+    "kawapress": "catalog:docs",
     "oxc-minify": "catalog:docs",
     "shiki": "catalog:docs",
     "unocss": "catalog:styles",
-    "vitepress": "catalog:docs",
-    "vitepress-plugin-group-icons": "catalog:docs"
+    "vue": "catalog:vue-libs"
   }
 }

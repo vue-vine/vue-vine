@@ -212,7 +212,7 @@ pnpm i -g create-vue-vine
 
 Search "Vue Vine" in the marketplace and install it.
 
-<img width="339" alt="image" src="/vscode-ext-download.png">
+<img width="339" alt="image" :src="'/vscode-ext-download.png'">
 
 ## Use macro types
 

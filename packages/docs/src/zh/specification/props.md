@@ -10,7 +10,7 @@ Vine 会在生成组件对象的 `props` 字段时会删除所有类型信息，
 
 :::
 
-在 VCF 中定义 props 有两种方式，第一种是为函数的第一个形参提供 TypeScript 类型注解，另一种是使用 [`vineProp` 宏](./macros.md#宏)。
+在 VCF 中定义 props 有两种方式，第一种是为函数的第一个形参提供 TypeScript 类型注解，另一种是使用 [`vineProp` 宏](./macros.md#macros)。
 
 如果您没有为 VCF 提供形参，并且在 VCF 内部也没有 `vineProp` 宏的调用，Vue Vine 将默认组件没有 props，组件的 `props` 字段将为 `{}`。
 

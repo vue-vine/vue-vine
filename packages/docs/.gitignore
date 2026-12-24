@@ -1,2 +1,2 @@
-src/.vitepress/cache
-src/.vitepress/dist
+.kawapress
+dist

@@ -15,11 +15,14 @@ export function useI18n() {
   const locale = ref<keyof typeof messages>('en-US')
 
   const t = (key: keyof typeof messages['en-US']) => {
-    return messages[locale.value][key]
+    return messages[locale.value]?.[key] ?? messages['en-US'][key]
   }
 
   onMounted(() => {
-    locale.value = document.documentElement.lang as keyof typeof messages
+    const lang = document.documentElement.lang
+    if (lang && lang in messages) {
+      locale.value = lang as keyof typeof messages
+    }
   })
 
   return {

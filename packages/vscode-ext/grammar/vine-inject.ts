@@ -77,7 +77,7 @@ export function createVineInjectGrammar(): TextMateGrammar {
   return {
     $schema: TMLANGUAGE_SCHEMA,
     scopeName: 'source.vine-vue-template-inject',
-    injectionSelector: 'L:meta.function -comment.line -comment.block, L:meta.arrow.ts -comment.line -comment.block',
+    injectionSelector: 'L:source.vine -comment.line -comment.block, L:meta.function -comment.line -comment.block, L:meta.arrow.ts -comment.line -comment.block',
     patterns: [
       {
         name: 'source.vine-vue-template.embedded.ts',
