@@ -87,7 +87,11 @@ export default defineConfig({
 Rsbuild 插件会自动配置 `.vine` 文件的 loader、样式处理规则以及 Vue 运行时特性开关，开箱即用。
 :::
 
-## 安装 Rspack loader（高级用法） {#install-rspack-loader}
+## 安装 Rspack loader {#install-rspack-loader}
+
+::: tip 提示
+直接配置 `@vue-vine/rspack-loader` 属于进阶用法，适合有特殊需求、需要对 Rspack loader 管线进行更深度定制的场景；常规项目推荐直接使用上方的 Rsbuild 插件。
+:::
 
 ```bash
 pnpm add -D @vue-vine/rspack-loader@beta

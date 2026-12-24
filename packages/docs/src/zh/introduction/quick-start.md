@@ -6,7 +6,7 @@
 
 - Vine 只支持 <span class="hlmark">Vue 3.0+</span>。
 - 我们提供了对 <span class="hlmark">Vite</span> 和 <span class="hlmark">Rspack</span> 的支持。
-- Vine <span class="hlmark">仅支持 TypeScript</span>，JavaScript 用户无法使用完整功能。
+- Vine v1.7 <span class="hlmark">仅支持 TypeScript 6 及以下版本</span>（基于 Volar），JavaScript 用户无法使用完整功能。如需使用 TypeScript 7.1+ Content Mapper 与 Vue 3.6，请查看 [v2.0 (beta)](/zh/v2/introduction/quick-start)。
 
 :::
 
@@ -64,7 +64,11 @@ Rsbuild 插件相比 Rspack loader 提供了更简单、更高层次的集成方
 对于需要细粒度控制 loader 配置的高级用户，仍可以直接使用 Rspack loader（见下一节）。
 :::
 
-## 安装 Rspack loader（高级用法） {#install-rspack-loader}
+## 安装 Rspack loader {#install-rspack-loader}
+
+::: tip 提示
+直接配置 `@vue-vine/rspack-loader` 属于进阶用法，适合有特殊需求、需要对 Rspack loader 管线进行更深度定制的场景；常规项目推荐直接使用上方的 Rsbuild 插件。
+:::
 
 安装 Rspack loader：
 

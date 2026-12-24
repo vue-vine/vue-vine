@@ -6,7 +6,7 @@
 
 - Vine was designed to only support <span class="hlmark">Vue 3.0+</span>.
 - It provides official support for <span class="hlmark">Vite</span> and <span class="hlmark">Rspack</span>.
-- Vine is designed to support <span class="hlmark">only TypeScript</span>, JavaScript-only users can't harness the complete range of functionalities.
+- Vine v1.7 supports <span class="hlmark">TypeScript up to v6</span> (via Volar); JavaScript-only users can't harness the complete range of functionalities. For TypeScript 7.1+ Content Mapper and Vue 3.6, see [v2.0 (beta)](/v2/introduction/quick-start).
 
 :::
 
@@ -64,7 +64,11 @@ The Rsbuild plugin provides a simpler, higher-level integration compared to the 
 For advanced users who need fine-grained control over loader configuration, you can still use the Rspack loader directly (see next section).
 :::
 
-## Install Rspack loader (Advanced)
+## Install Rspack loader
+
+::: tip
+Directly configuring `@vue-vine/rspack-loader` is intended for advanced use cases where you need deeper customization over Rspack's loader pipeline. For most projects, we recommend using the Rsbuild plugin above.
+:::
 
 Install the Rspack loader:
 

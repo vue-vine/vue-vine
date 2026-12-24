@@ -87,7 +87,11 @@ export default defineConfig({
 The Rsbuild plugin automatically configures `.vine` loaders, style processing rules, and Vue runtime feature flags via DefinePlugin.
 :::
 
-## Install Rspack loader (Advanced)
+## Install Rspack loader
+
+::: tip
+Directly configuring `@vue-vine/rspack-loader` is intended for advanced use cases where you need deeper customization over Rspack's loader pipeline. For most projects, we recommend using the Rsbuild plugin above.
+:::
 
 ```bash
 pnpm add -D @vue-vine/rspack-loader@beta
