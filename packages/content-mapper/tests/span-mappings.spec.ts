@@ -231,4 +231,33 @@ describe('convertVolarMappingsToSpanMappings', () => {
     const propsMapping = result.find(m => m[0] === propsStart && m[1] === 3)
     expect(propsMapping).toEqual([propsStart, 3, 1, 12, SpanMapKind.Atom, SpanMapFeature.None])
   })
+
+  it('combines Volar __combineToken prefix-mapped event handlers into a single Atom span', () => {
+    const original = '<Child @foo="onEvent" />'
+    const generated = 'const __VLS_6 = { onFoo: (onEvent) };'
+    const onFooStart = generated.indexOf('onFoo')
+    const fooOrigStart = original.indexOf('foo')
+
+    const mappings: Mapping<VineCodeInformation>[] = [
+      {
+        sourceOffsets: [fooOrigStart, fooOrigStart],
+        generatedOffsets: [onFooStart, onFooStart + 2],
+        lengths: [0, 3],
+        data: {
+          semantic: true,
+          navigation: true,
+          __combineToken: Symbol('onFoo'),
+        },
+      },
+    ]
+
+    const result = convertVolarMappingsToSpanMappings(mappings, generated, original)
+    expect(result).toHaveLength(1)
+    expect(result[0][0]).toBe(onFooStart)
+    expect(result[0][1]).toBe(5) // covers full `onFoo`
+    expect(result[0][2]).toBe(fooOrigStart)
+    expect(result[0][3]).toBe(3) // maps to `foo`
+    expect(result[0][4]).toBe(SpanMapKind.Atom)
+    expect((result[0][5] ?? 0) & SpanMapFeature.References).not.toBe(0)
+  })
 })

@@ -116,37 +116,66 @@ export function convertVolarMappingsToSpanMappings(
       mapping.lengths.length,
     )
 
-    // Volar `__combineToken` boundary-pair range mappings:
-    // two 0-length anchors `[start, 0]` and `[end, 0]` define a single diagnostic span
-    // `[generatedOffsets[0]..generatedOffsets[1]] -> [sourceOffsets[0]..sourceOffsets[1]]`
-    // (e.g. component props object `{ ... }` mapped to `<CompName>`).
-    if (
-      count === 2
+    // Volar `__combineToken` multi-segment combined spans:
+    // 1. Dual 0-length boundary pairs `[start, 0]` + `[end, 0]` define a diagnostic-only
+    //    fill span (e.g. component props object `{ ... }` mapped to `<CompName>`).
+    // 2. Prefix/multi-part identifier spans (e.g. `['', 'on'] + ['Foo', 'foo']` for `@foo`)
+    //    combine into a single virtual range `[g0..gLastEnd] -> [s0..sLastEnd]`.
+    const isBoundaryPair = count === 2
       && mapping.lengths[0] === 0
       && mapping.lengths[1] === 0
       && (mapping.generatedLengths?.[0] ?? 0) === 0
       && (mapping.generatedLengths?.[1] ?? 0) === 0
-      && mapping.generatedOffsets[1] > mapping.generatedOffsets[0]
-      && mapping.sourceOffsets[1] >= mapping.sourceOffsets[0]
-    ) {
+
+    if (isBoundaryPair || (mapping.data?.__combineToken && count >= 2)) {
+      const last = count - 1
+      const lastOrigLen = mapping.lengths[last]
+      const lastVirtLen = mapping.generatedLengths?.[last] ?? lastOrigLen
       const virtualStart = mapping.generatedOffsets[0]
-      const virtualEnd = mapping.generatedOffsets[1]
+      const virtualEnd = mapping.generatedOffsets[last] + lastVirtLen
       const originalStart = mapping.sourceOffsets[0]
-      const originalEnd = mapping.sourceOffsets[1]
+      const originalEnd = mapping.sourceOffsets[last] + lastOrigLen
+
       if (
         virtualStart >= 0
         && originalStart >= 0
+        && virtualEnd > virtualStart
+        && originalEnd >= originalStart
         && virtualEnd <= generatedText.length
         && originalEnd <= originalText.length
       ) {
-        fills.push({
-          virtualStart,
-          virtualEnd,
-          originalStart,
-          originalEnd,
-          kind: SpanMapKind.Atom,
-          features: SpanMapFeature.None,
-        })
+        if (isBoundaryPair) {
+          fills.push({
+            virtualStart,
+            virtualEnd,
+            originalStart,
+            originalEnd,
+            kind: SpanMapKind.Atom,
+            features: SpanMapFeature.None,
+          })
+        }
+        else {
+          const virtualLength = virtualEnd - virtualStart
+          const originalLength = originalEnd - originalStart
+          const isVerbatim = virtualLength > 0
+            && virtualLength === originalLength
+            && generatedText.slice(virtualStart, virtualEnd) === originalText.slice(originalStart, originalEnd)
+          const features = languageFeatures ? sourceFeatures : SpanMapFeature.None
+          const candidate: CandidateSpan = {
+            virtualStart,
+            virtualEnd,
+            originalStart,
+            originalEnd,
+            kind: isVerbatim ? SpanMapKind.Verbatim : SpanMapKind.Atom,
+            features,
+          }
+          if (!sourceFeatures && candidate.kind !== SpanMapKind.Verbatim) {
+            fills.push(candidate)
+          }
+          else {
+            candidates.push(candidate)
+          }
+        }
       }
       continue
     }
