@@ -283,23 +283,81 @@ export function* generateModelPropsType(
 }
 
 /**
+ * Whether `vineEmits<{ ... }>()` type literal can be safely hoisted above the component
+ * function so `vineEmits`, `context.emit`, and component props share a single TS symbol.
+ */
+export function canHoistEmitsRawType(vineCompFn: VineCompFn): boolean {
+  if (!vineCompFn.emitsTypeParam) {
+    return false
+  }
+  const typeParams = (vineCompFn.fnItselfNode as { typeParameters?: { params?: unknown[] } } | undefined)?.typeParameters?.params
+  return !typeParams || typeParams.length === 0
+}
+
+/**
  * Generate emits helper type definition
  */
 export function* generateEmitsHelperType(
   host: MacroCodegenHost,
   vineCompFn: VineCompFn,
 ): Generator<CodeSegment> {
+  const fnName = vineCompFn.fnName
+  const hasEmits = vineCompFn.emits.length > 0
+  const hasRawAlias = hasEmits && (canHoistEmitsRawType(vineCompFn) || !vineCompFn.emitsTypeParam)
+
+  if (hasRawAlias) {
+    yield `\ntype __VLS_VINE_${fnName}_emits_raw__ = `
+    if (vineCompFn.emitsTypeParam) {
+      yield [
+        host.vineFileCtx.getAstNodeContent(vineCompFn.emitsTypeParam),
+        undefined,
+        vineCompFn.emitsTypeParam.start!,
+        FULL_FEATURES,
+      ]
+    }
+    else {
+      yield '{'
+      for (let i = 0; i < vineCompFn.emits.length; i++) {
+        const emit = vineCompFn.emits[i]
+        if (i > 0) {
+          yield ', '
+        }
+        const origSpan = findEmitOriginalSpan(vineCompFn, emit)
+        if (origSpan) {
+          yield [
+            `'${emit}'`,
+            undefined,
+            origSpan.start,
+            {
+              navigation: true,
+              __originalLength: origSpan.end - origSpan.start,
+            },
+          ]
+        }
+        else {
+          yield `'${emit}'`
+        }
+        yield ': any[]'
+      }
+      yield '}'
+    }
+    yield ';'
+  }
+
   yield '\ntype __VLS_VINE_'
-  yield vineCompFn.fnName
+  yield fnName
   yield '_emits__ = '
 
   const typeParts: string[] = []
 
-  if (vineCompFn.emits.length > 0) {
-    const emitsType = vineCompFn.emitsTypeParam
-      ? host.vineFileCtx.getAstNodeContent(vineCompFn.emitsTypeParam)
-      : `{${vineCompFn.emits.map(emit => `'${emit}': any`).join(', ')}}`
-    typeParts.push(`__VLS_NormalizeEmits<__VLS_VINE.VueDefineEmits<${emitsType}>>`)
+  if (hasEmits) {
+    if (hasRawAlias) {
+      typeParts.push(`__VLS_ShortEmitsToObject<__VLS_VINE_${fnName}_emits_raw__>`)
+    }
+    else {
+      const emitsType = host.vineFileCtx.getAstNodeContent(vineCompFn.emitsTypeParam!)
+      typeParts.push(`__VLS_ShortEmitsToObject<${emitsType}>`)
+    }
   }
 
   if (Object.keys(vineCompFn.vineModels).length > 0) {

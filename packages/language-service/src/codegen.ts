@@ -10,6 +10,7 @@ import {
   isVariableDeclarationNode,
 } from './ast-utils'
 import {
+  canHoistEmitsRawType,
   generateContextSlots,
   generateEmitsHelperType,
   generateModelPropsType,
@@ -108,8 +109,12 @@ export class CodeGenerator {
 
     const hasSlots = vineCompFn.macrosInfoForVolar.some(m => m.macroType === 'vineSlots')
     const hasExpose = !!vineCompFn.expose
+    const hasRawEmits = vineCompFn.emits.length > 0
+      && (canHoistEmitsRawType(vineCompFn) || !vineCompFn.emitsTypeParam)
 
-    yield 'emit: {},'
+    yield hasRawEmits
+      ? `emit: __VLS_VINE.VueDefineEmits<__VLS_VINE_${vineCompFn.fnName}_emits_raw__> & __VLS_VINE_${vineCompFn.fnName}_emits_raw__,`
+      : 'emit: {},'
 
     if (hasSlots) {
       yield `\n${indent}`
@@ -252,8 +257,8 @@ export class CodeGenerator {
     yield* generateLinkedCodeTagForVineSlots(this, macroCall)
   }
 
-  * linkedCodeTagForVineEmits(macroCall: AstCallExpressionLike): Generator<CodeSegment> {
-    yield* generateLinkedCodeTagForVineEmits(this, macroCall)
+  * linkedCodeTagForVineEmits(vineCompFn: VineCompFn, macroCall: AstCallExpressionLike): Generator<CodeSegment> {
+    yield* generateLinkedCodeTagForVineEmits(this, vineCompFn, macroCall, canHoistEmitsRawType(vineCompFn))
   }
 
   * useTemplateRefTypeParams(call: AstCallExpressionLike, excludeBindings: Set<string>): Generator<CodeSegment> {
@@ -278,7 +283,7 @@ export class CodeGenerator {
           yield* this.linkedCodeTagForVineSlots(macroInfo.macroCall)
           break
         case 'vineEmits':
-          yield* this.linkedCodeTagForVineEmits(macroInfo.macroCall)
+          yield* this.linkedCodeTagForVineEmits(vineCompFn, macroInfo.macroCall)
           break
         case 'vineExpose':
           yield* this.vineExpose(vineCompFn)

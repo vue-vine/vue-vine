@@ -102,10 +102,19 @@ export function* generateLinkedCodeTagForVineSlots(
  */
 export function* generateLinkedCodeTagForVineEmits(
   host: MacroCodegenHost,
+  vineCompFn: VineCompFn,
   macroCall: AstCallExpressionLike,
+  hoistRawType: boolean,
 ): Generator<CodeSegment> {
   const vineEmitsType = getCallTypeArguments(macroCall)?.params?.[0]
   if (!vineEmitsType || !isTSTypeLiteralNode(vineEmitsType)) {
+    return
+  }
+
+  if (hoistRawType) {
+    yield* host.scriptUntil(vineEmitsType.start!)
+    yield `__VLS_VINE_${vineCompFn.fnName}_emits_raw__`
+    host.currentOffset = vineEmitsType.end!
     return
   }
 

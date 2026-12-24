@@ -215,13 +215,14 @@ exports[`verify Volar virtual code snapshots > props-with-emits.vine.ts - props 
 import * as __VLS_VINE from 'vue-vine/internals';
 // Test case for props formal parameter with type annotation and emits
 
-type __VLS_VINE_TestPropsWithEmits_emits__ = __VLS_NormalizeEmits<__VLS_VINE.VueDefineEmits<{'submit': any, 'cancel': any}>>;
+type __VLS_VINE_TestPropsWithEmits_emits_raw__ = {'submit': any[], 'cancel': any[]};
+type __VLS_VINE_TestPropsWithEmits_emits__ = __VLS_ShortEmitsToObject<__VLS_VINE_TestPropsWithEmits_emits_raw__>;
 export function TestPropsWithEmits(props: __VLS_VINE.VineComponentCommonProps & {
   name: string
   age?: number
 } & {    onSubmit?: __VLS_VINE_TestPropsWithEmits_emits__['submit'],     onCancel?: __VLS_VINE_TestPropsWithEmits_emits__['cancel']
 },  context: {
-  emit: {},
+  emit: __VLS_VINE.VueDefineEmits<__VLS_VINE_TestPropsWithEmits_emits_raw__> & __VLS_VINE_TestPropsWithEmits_emits_raw__,
   slots?: Record<string, any>,
 }
 ) {
