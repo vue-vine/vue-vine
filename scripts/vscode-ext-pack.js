@@ -40,7 +40,7 @@ async function publish({ preRelease = false, target = 'both' } = {}) {
     ),
   )
 
-  const extraArgs = preRelease ? ['--', '--pre-release'] : []
+  const extraArgs = preRelease ? ['--pre-release'] : []
 
   if (target === 'both' || target === 'vsce') {
     runSpawnSync('pnpm', ['--filter', 'vue-vine-extension', 'run', 'publish:ext', ...extraArgs])
@@ -51,7 +51,7 @@ async function publish({ preRelease = false, target = 'both' } = {}) {
 }
 
 async function pack({ preRelease = false } = {}) {
-  const extraArgs = preRelease ? ['--', '--pre-release'] : []
+  const extraArgs = preRelease ? ['--pre-release'] : []
   runSpawnSync('pnpm', ['--filter', 'vue-vine-extension', 'run', 'pack:ext', ...extraArgs])
   console.log(
     colorful(
