@@ -41,7 +41,7 @@ import { vineErr } from '../diagnostics'
 import { checkForBoolean, resolveVineCompFnProps } from '../ts-morph/resolve-type'
 import { VinePropsDefinitionBy } from '../types'
 import { isBasicBoolTypeNames } from '../utils'
-import { resolveStaticSameFileProps } from './props-static'
+import { analyzeStaticPropType, resolveStaticSameFileProps } from './props-static'
 
 function applyPropSignatureToCtx(params: {
   vineFileCtx: VineFileCtx
@@ -211,12 +211,18 @@ export const analyzeVineProps: InternalAnalyzeRunner = (
             : member.key.value
         )
         const propType = vineFileCtx.getAstNodeContent(member.typeAnnotation.typeAnnotation)
+        const staticAnalysis = analyzeStaticPropType(member.typeAnnotation.typeAnnotation)
+        const isMaybeBool = (
+          staticAnalysis.canResolveStatically
+            ? staticAnalysis.isMaybeBool
+            : isBasicBoolTypeNames(propType)
+        ) || Boolean(tsMorphAnalyzedPropsInfo?.[propName]?.isMaybeBool)
         applyPropSignatureToCtx({
           vineFileCtx,
           vineCompFnCtx,
           member,
           key: member.key,
-          isMaybeBool: isBasicBoolTypeNames(propType) || Boolean(tsMorphAnalyzedPropsInfo?.[propName]?.isMaybeBool),
+          isMaybeBool,
           defaultsFromDestructuredProps,
         })
       })

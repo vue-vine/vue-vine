@@ -343,4 +343,41 @@ export function IndexSigComp(props: IndexSigProps) {
     const indexSigComp = fileCtx?.vineCompFns.find(fn => fn.fnName === 'IndexSigComp')
     expect(indexSigComp?.props.title.isRequired).toBe(true)
   })
+
+  it('detects boolean union types in inline object literal props', () => {
+    const content = `
+export function Plain(props: { disabled?: boolean }) {
+  return vine\`<div>{{ disabled }}</div>\`
+}
+
+export function WithUndef(props: { disabled?: boolean | undefined }) {
+  return vine\`<div>{{ disabled }}</div>\`
+}
+
+export function WithNull(props: { disabled?: boolean | null }) {
+  return vine\`<div>{{ disabled }}</div>\`
+}
+
+export function WithString(props: { disabled?: boolean | string }) {
+  return vine\`<div>{{ disabled }}</div>\`
+}
+
+export function NonBool(props: { label?: string | number }) {
+  return vine\`<div>{{ label }}</div>\`
+}
+`
+    const { compilerCtx, fileCtx, getTsMorphSpy } = compileWithTsMorphSpy(content)
+    expect(compilerCtx.vineCompileErrors).toHaveLength(0)
+    expect(getTsMorphSpy).not.toHaveBeenCalled()
+
+    const comp = (name: string) => fileCtx?.vineCompFns.find(fn => fn.fnName === name)
+    expect(comp('Plain')?.props.disabled.isMaybeBool).toBe(true)
+    expect(comp('WithUndef')?.props.disabled.isMaybeBool).toBe(true)
+    expect(comp('WithNull')?.props.disabled.isMaybeBool).toBe(true)
+    expect(comp('WithString')?.props.disabled.isMaybeBool).toBe(true)
+    expect(comp('NonBool')?.props.label.isMaybeBool).toBe(false)
+
+    const output = fileCtx?.fileMagicCode.toString() ?? ''
+    expect(output.match(/type: Boolean/g)).toHaveLength(4)
+  })
 })
