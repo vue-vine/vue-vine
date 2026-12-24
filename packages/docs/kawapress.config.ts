@@ -1,4 +1,4 @@
-import type { LanguageRegistration } from 'shiki'
+import type { LanguageRegistration, ThemeRegistration } from 'shiki'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -7,6 +7,15 @@ import { nagi } from 'kawapress/nagi'
 
 const docsRoot = fileURLToPath(new URL('.', import.meta.url))
 const syntaxesDir = resolve(docsRoot, '../vscode-ext/syntaxes')
+const rockingVineThemePath = resolve(docsRoot, '../vscode-ext/themes/rocking-vine.json')
+
+function loadRockingVineTheme(): ThemeRegistration {
+  const raw = readFileSync(rockingVineThemePath, 'utf-8')
+    .replace(/^\s*\/\/.*$/gm, '')
+  return JSON.parse(raw) as ThemeRegistration
+}
+
+const rockingVineTheme = loadRockingVineTheme()
 
 function loadMonogramGrammar(
   filename: string,
@@ -105,7 +114,7 @@ export default nagi({
     shikiPlugin({
       themes: {
         light: 'min-light',
-        dark: 'tokyo-night',
+        dark: rockingVineTheme as unknown as string,
       },
       langs: [
         'bash',

@@ -162,6 +162,23 @@ describe('monogram .vine TextMate grammars', () => {
     expect(findTokenScopes(tokens, 'raw')).toContain('meta.v-pre.vine-vue-template')
     expect(findTokenScopes(tokens, 'vapor')).toContain('entity.name.function.macro.vapor-tag.ts')
 
+    // Top-level snippet (common in documentation) without enclosing function
+    const topLevelSnippet = [
+      'vineStyle(scss`',
+      '  .foo {',
+      '    color: red;',
+      '  }',
+      '`)',
+    ].join('\n')
+    const { tokens: topTokens } = highlighter.codeToTokens(topLevelSnippet, {
+      lang: 'vine' as Parameters<typeof highlighter.codeToTokens>[1]['lang'],
+      theme: 'vitesse-dark',
+      includeExplanation: true,
+    })
+    expect(findTokenScopes(topTokens, 'vineStyle')).toContain('support.name.macro.vine-style.ts')
+    expect(findTokenScopes(topTokens, 'scss')).toContain('support.style.macro.vine-scss.ts')
+    expect(findTokenScopes(topTokens, 'color')).toContain('source.css.scss')
+
     highlighter.dispose()
   })
 })
