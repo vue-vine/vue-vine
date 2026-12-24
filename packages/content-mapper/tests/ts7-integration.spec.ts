@@ -55,7 +55,7 @@ describe('ts 7.1 content mapper integration (real tsc --runExternalCode)', () =>
 
   afterAll(() => {
     if (workDir) {
-      rmSync(workDir, { recursive: true, force: true })
+      rmSync(workDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 150 })
     }
   })
 
@@ -462,7 +462,16 @@ export function Parent() {
       expect(compLabels).toContain('app.css')
     }
     finally {
+      const exited = new Promise<void>((resolveExit) => {
+        if (proc.exitCode !== null || proc.killed) {
+          resolveExit()
+          return
+        }
+        proc.once('close', () => resolveExit())
+        setTimeout(resolveExit, 2000)
+      })
       proc.kill()
+      await exited
     }
   }, 30_000)
 })
